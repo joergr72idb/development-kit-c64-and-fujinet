@@ -615,6 +615,9 @@ class Session:
         st = self.ctl(op="resume", type=0xDD, body=(struct.pack("<BHB", 1, 0, len(name)) + name).hex(),
                       wait=timeout_ms / 1000 if cp is not None else 0.3)
         notes.insert(0, f"autostart {prg}")
+        # VICE's autostart switches warp on and at its end back to what it found: during another
+        # autostart (make mcp's own, still loading) that was warp - so: off here, always
+        self.text("warp off")
         out = self.report(st)
         if cp is not None:
             self.bps = [b for b in self.bps if b["id"] != 0]
