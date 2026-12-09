@@ -190,7 +190,8 @@ tune and the temperature in Celle, fetched live over the network - each made wit
   The Atari kit uses 8000 and UDP 9997, so both kits run side by side. `make run` checks the ports
   first (`tools/check-ports`) and stops with the reason when another program (e.g. another
   FujiNet-PC) has them, or when another VICE is already connected to this FujiNet-PC; then use
-  other ports: `make run NETIEC_PORT=1542 WEB_PORT=8003`.
+  other ports: `make run NETIEC_PORT=1542 WEB_PORT=8003`. `make shot` leaves FujiNet-PC running; to
+  switch ports after that, `make stop` first (the check tells you).
 - The web UI has no login; it listens on 127.0.0.1 only, so it isn't reachable from the network.
 - **Keyboard:** `keymaps/c64-mac-de.vkm` = VICE's German map plus the C64 ← key on §, ß and `.
 - VICE's settings and log stay in `build/` (`-config build/vicerc`, `-logfile`), never in the home folder.

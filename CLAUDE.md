@@ -45,6 +45,9 @@ Toolchain only - real programs live in their own project folders and point `DEV`
 - `make fujinet` runs `tools/check-ports` first (refuses when another program listens on WEB_PORT or
   NETIEC_PORT - FujiNet-PC is the TCP server, VICE's bridge the client); `make run`/`config` also refuse when
   something is already connected to NETIEC_PORT (a second VICE). Like the Atari kit's check (2026-11-15).
+  It also refuses when this kit's own FujiNet-PC already runs on other ports (`make shot` leaves it running,
+  and `make fujinet` keeps a running one: VICE then found nobody on the new port, "no fujinet found",
+  2026-12-10) - `make stop` first.
   Tested: `make run NETIEC_PORT=1542 WEB_PORT=8003` works; afterwards fnconfig.ini keeps that port until the
   next `make fujinet`.
 - Start/stop FujiNet-PC only via `make fujinet` / `make stop`: they match this kit's instance by its full path.

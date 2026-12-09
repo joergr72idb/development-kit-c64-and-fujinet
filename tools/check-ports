@@ -5,6 +5,7 @@
 #   - another program listens on WEB_PORT (FujiNet-PC's web UI),
 #   - another program listens on TCP NETIEC_PORT: e.g. another FujiNet-PC built for IEC - ours could
 #     not take the port, and our VICE would talk to that one instead,
+#   - this kit's own FujiNet-PC already runs, but not on these two ports (it would be kept),
 #   - with "vice" (make run/config): another program is already connected to NETIEC_PORT - a second
 #     VICE on the same FujiNet-PC (two C64s on one IEC bus).
 # This kit's own FujiNet-PC (FUJINET_DIR/fujinet) is allowed. Linux and macOS (ss or lsof, ps).
@@ -31,6 +32,14 @@ clients() {     # $1 = port: pids with a TCP connection TO that port (not the ac
 
 args() { ps -o args= -p "$1" 2>/dev/null; }
 
+listens_on() {  # $1 = pid: the TCP ports it listens on
+    if command -v ss >/dev/null 2>&1; then
+        ss -ltnpH 2>/dev/null | grep "pid=$1," | awk '{ n = $4; sub(/.*:/, "", n); print n }'
+    else
+        lsof -nP -a -p "$1" -iTCP -sTCP:LISTEN -Fn 2>/dev/null | sed -n 's/^n.*://p'
+    fi | sort -u
+}
+
 is_own() { case "$(args "$1")" in "$OWN/fujinet"*) return 0 ;; esac; return 1; }
 
 fail=0
@@ -45,6 +54,26 @@ for pid in $(listeners "$NETIEC"); do
     echo "             (another FujiNet-PC? our VICE would talk to it)" >&2
     fail=1
 done
+# This kit's own FujiNet-PC may already run (make shot leaves it running). `make fujinet` then keeps
+# it instead of starting a new one - fine on the same ports, but on others VICE would look for it on
+# NETIEC_PORT and find nobody ("no fujinet found", 2026-12-10).
+own=$(ps -eo pid=,args= 2>/dev/null | awk -v o="$OWN/fujinet" 'index($2, o) == 1 { print $1 }')
+own_fail=0
+for pid in $own; do
+    a=$(args "$pid")
+    web_ok=0 netiec_ok=1
+    case "$a" in *"127.0.0.1:$WEB"|*"127.0.0.1:$WEB "*|*"localhost:$WEB"|*"localhost:$WEB "*) web_ok=1 ;; esac
+    # NetIEC isn't on its command line (fnconfig.ini): ask what it listens on - once it listens at all
+    # (a FujiNet-PC that has just started may not listen yet)
+    if [ -n "$(listens_on "$pid")" ] && ! listens_on "$pid" | grep -qx "$NETIEC"; then netiec_ok=0; fi
+    if [ $web_ok -eq 0 ] || [ $netiec_ok -eq 0 ]; then
+        echo "check-ports: this kit's FujiNet-PC (pid $pid) is already running on other ports," >&2
+        echo "             not NetIEC $NETIEC / web $WEB: $a" >&2
+        echo "             make stop first, then start again with the ports you want" >&2
+        own_fail=1
+    fi
+done
+
 if [ "$MODE" = vice ]; then
     for pid in $(clients "$NETIEC"); do
         echo "check-ports: pid $pid is already connected to NetIEC port $NETIEC: $(args "$pid")" >&2
@@ -53,6 +82,7 @@ if [ "$MODE" = vice ]; then
     done
 fi
 
+[ $own_fail -ne 0 ] && [ $fail -eq 0 ] && exit 1
 if [ $fail -ne 0 ]; then
     echo "check-ports: stop the other instance, or use other ports:" >&2
     echo "             make run NETIEC_PORT=1542 WEB_PORT=8003" >&2
