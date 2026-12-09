@@ -160,8 +160,21 @@ class Session:
 
     # ---- addresses and labels ------------------------------------------------------------------
 
+    def auto_labels(self):
+        """a new session: the labels of make mcp's program (NAME.lbl next to it), once"""
+        if self.label_file is None and not getattr(self, "tried_labels", False):
+            self.tried_labels = True
+            prg = self.ctl(op="status").get("prg")
+            lbl = os.path.splitext(prg)[0] + ".lbl" if prg else None
+            if lbl and os.path.exists(lbl):
+                try:
+                    self.t_load_labels(lbl)
+                except Error:
+                    pass
+
     def addr(self, a):
         a = str(a).strip()
+        self.auto_labels()
         for pat, base in ((r"\$([0-9a-fA-F]{1,4})", 16), (r"0[xX]([0-9a-fA-F]{1,4})", 16),
                           (r"([0-9a-fA-F]{1,4})[hH]", 16), (r"#(\d+)", 10), (r"(\d+)", 10)):
             m = re.fullmatch(pat, a)
@@ -268,6 +281,7 @@ class Session:
         return out
 
     def t_status(self):
+        self.auto_labels()
         out = self.report(self.ctl(op="status"))
         out["breakpoints"] = [b["what"] for b in self.bps]
         out["labels"] = self.label_file
@@ -330,6 +344,7 @@ class Session:
 
     def t_disassemble(self, addr=None, count=16):
         count = max(1, min(int(count), 300))
+        self.auto_labels()
         if addr is None:
             st = self.ctl(op="status")
             a = st["pc"] if st["state"] == "stopped" else self.registers()["PC"]

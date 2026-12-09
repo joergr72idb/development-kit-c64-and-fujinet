@@ -58,6 +58,10 @@ Toolchain only - real programs live in their own project folders and point `DEV`
   Stepping from a checkpoint's address does not stop there again (unlike atari800).
 - The text monitor prints a register line + prompt `(C:$xxxx) ` on every stop: c64_ctl stops through the binary
   side, drains it, then sends the command. Used for `d` (labels), `chis`, `ll`, `io`.
+- A resuming command (autostart, EXIT, step) sent to a RUNNING C64 first gives a "stopped" event of its own
+  (VICE stops to process it), then "resumed": c64_ctl's resume stops the C64 itself first and counts only
+  later stops (else start_program "stopped" in the KERNAL's RAM test, 2026-12-09 while debugging the demo).
+- A new MCP session loads the labels of make mcp's program (NAME.lbl next to it) on first use.
 - Input tools resume a stopped C64 BEFORE sending the input: resuming after it lost a stop the input caused
   at once (RESTORE -> NMI breakpoint at $FE43) - 2026-12-09.
 - ld65's `-Ln` file is VICE's label format; c64_mcp writes build/mcp/labels.lbl without `__` (linker) and `@`

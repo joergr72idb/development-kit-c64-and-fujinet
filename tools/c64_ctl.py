@@ -190,6 +190,9 @@ class Vice:
                 self.go()
 
     def resume(self, ctype, body, wait):
+        # a command to a running C64 stops it first (a "stopped" event of its own, then the
+        # answer, then "resumed"): stop it here, so only a stop after the command counts
+        self.stop()
         n = self.stops
         out = self.send(ctype, bytes.fromhex(body or ""))
         if out["err"]:
