@@ -22,7 +22,7 @@ step() { echo "==> $1 (log: build/logs/$2.log)"; }
 
 clone() {  # clone <github repo> <dir> <ref>
     [ -d "$SRC/$2" ] || git clone -q "https://github.com/$1.git" "$SRC/$2"
-    git -C "$SRC/$2" fetch -q origin "$3" 2>/dev/null || git -C "$SRC/$2" fetch -q --tags
+    git -C "$SRC/$2" fetch -q origin "$3" 2>/dev/null || git -C "$SRC/$2" fetch -q --tags --force
     git -C "$SRC/$2" checkout -q "$3"
     [ "$3" != master ] || git -C "$SRC/$2" pull -q
 }
