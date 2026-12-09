@@ -49,3 +49,19 @@ Toolchain only - real programs live in their own project folders and point `DEV`
 - macOS SIP strips `DYLD_*` when a program starts via `/usr/bin/python3` (or `/usr/bin/env`, `/bin/sh`): `make shot`
   hands the bridge path to tools/c64shot.py as `BRIDGE_LIBPATH`/`BRIDGE_DIR`, which sets it for VICE. Symptom of a
   missing bridge: "Real Device: Real device access is not available!" in build/shot.vice.log, "no fujinet found".
+- **MCP (2026-12-09):** tools/c64_mcp.py (stdio, stdlib only, `.mcp.json` name `c64`) talks to tools/c64_ctl.py
+  (`make mcp`), which starts x64sc with `-binarymonitor` on MCP_PORT (6530) and `-remotemonitor` on MCP_PORT+1 and
+  holds both connections (VICE takes one client each). Its extra options go at the END of x64sc's command line:
+  in front of `-config ...` VICE hung before writing its log (futex, nothing listening) - 2026-12-09.
+- Binary monitor: any command stops the C64 (event 0x62), EXIT 0xaa resumes (0x63); c64_ctl stops, runs a request,
+  resumes - milliseconds. Checkpoint hits send 0x11 (event) + 0x62. Checkpoint set answers 0x11, not 0x12.
+  Stepping from a checkpoint's address does not stop there again (unlike atari800).
+- The text monitor prints a register line + prompt `(C:$xxxx) ` on every stop: c64_ctl stops through the binary
+  side, drains it, then sends the command. Used for `d` (labels), `chis`, `ll`, `io`.
+- Input tools resume a stopped C64 BEFORE sending the input: resuming after it lost a stop the input caused
+  at once (RESTORE -> NMI breakpoint at $FE43) - 2026-12-09.
+- ld65's `-Ln` file is VICE's label format; c64_mcp writes build/mcp/labels.lbl without `__` (linker) and `@`
+  (cc65's local @L1 in every function) names. `start_program` = autostart 0xdd (reset, LOAD, RUN) + a checkpoint
+  at main: 2-3 s, FujiNet-PC needs no restart (unlike the Atari kit).
+- VICE's autostart puts the PRG into `~/.cache/vice/autostart-C64SC.d64` (make run/shot/mcp, since 2026-11-16).
+

@@ -68,6 +68,7 @@ make config                    # VICE with FujiNet as drive 8, for FujiNet's CON
 make stop                      # stops this kit's FujiNet-PC
 make shot                      # headless run, no window: build/shot.png + build/shot.txt + build/shot.wav
 make shot PRG=my.prg FRAMES=900 KEYS='wait 350; type hello; key RETURN; joy up+fire 20'
+make mcp                       # FujiNet-PC + VICE for an AI agent (see "Debugging with an AI agent")
 ```
 
 `make shot` is for checking a program without watching it (scripts, AI assistants): VICE runs
@@ -117,6 +118,48 @@ Samples in `samples/`:
 
 Without a running emulator, `opt/vice-bridge/netiecctl` talks to FujiNet-PC directly:
 `netiecctl status 8`, `netiecctl dir 8`, `netiecctl fuji e8` (adapter config).
+
+## Debugging with an AI agent (MCP)
+
+`tools/c64_mcp.py` is an [MCP](https://modelcontextprotocol.io) server (stdio, Python standard
+library only) that lets an AI agent such as Claude Code drive the emulated C64 and debug a program
+in it. `make mcp` starts FujiNet-PC and VICE (like `make run`) through `tools/c64_ctl.py`, which
+holds VICE's binary and text monitors (127.0.0.1, `MCP_PORT` 6530 and 6531; VICE takes one client
+each) and offers them on a control socket (`build/mcp/ctl.sock`, owner-only). No VICE patch: its
+binary monitor already has keys, joysticks, the display and checkpoints.
+
+```sh
+make mcp                              # the C sample in a window
+make mcp PRG=build/hello-bas.prg      # another program
+make mcp MCP_HIDDEN=1                 # no window, no sound
+```
+
+The kit's `.mcp.json` registers the server as `c64` for Claude Code started in this folder (it
+asks once whether to use it). `make mcp` has to be running before the agent uses the tools.
+
+| Tools | |
+|---|---|
+| `screen_text`, `screenshot`, `type_text`, `press_key`, `joystick`, `run_frames`, `quit` | the C64 as a user sees it. `screen_text` reads the text screen where the VIC-II takes it ($D018/$DD00, upper or lower case set); `type_text` goes through the keyboard buffer (BASIC, cc65's `cgetc`), `press_key` through the keyboard matrix (programs that scan the keyboard, RUNSTOP+RESTORE); both joystick ports with fire |
+| `registers`, `read_memory`, `write_memory`, `disassemble`, `history` | addresses as `$0801`, `0x0801`, `#2049` or a label (`main` = cc65's `_main`); memory through the CPU's view or a bank (`ram`, `rom`, `io`); `history` = VICE's CPU history with registers |
+| `breakpoint`, `wait_for_stop`, `continue`, `pause`, `step` | execution (`addr`), memory reads/writes and ranges (`watch`: `write:$D020-$D021`), with conditions in VICE's syntax (`A == $0d`); `step` into / over (a JSR as one) / out (to the RTS) |
+| `start_program`, `load_labels` | load and run the program again (VICE's autostart), with its labels, stopped at `main` |
+| `monitor` | any other command of VICE's monitor (`io d000`, `io dc00`, `sidefx`, `hunt`, ...) |
+
+Labels: ld65's label file, `cl65 ... -Ln NAME.lbl` (the kit's samples: `build/NAME.lbl`; VICE
+shows the names with a leading dot, `JSR ._printf`).
+
+A session (tested 2026-12-09 on Debian 13, with and without a window):
+
+| Tool call | Answer |
+|---|---|
+| `screen_text` with the C sample | `fujinet v1.6-...`, the host name, `ip: 127.0.0.1`, `press a key.` |
+| `start_program` | autostart again, stopped at `_main` ($08B0) after 2.3 s, 464 labels |
+| `step` over ×3, `disassemble` | `JSR .pushax` as one step; `._main:`, `JSR ._printf` |
+| `breakpoint` addr=`$FFD2` condition=`A == $0d`, `continue`, `step` out | stopped in CHROUT at the first RETURN, then back in cc65's library |
+| `type_text` a BASIC loop `print peek(56320);peek(56321)`, `joystick` port 2 up+fire, port 1 left | 110 (127 - 1 - 16) and 251 (255 - 4) while held, 127/255 after |
+| `breakpoint` addr=`$FE43`, `press_key` restore / runstop+restore | stopped in the KERNAL's NMI handler / its warm start at $FE66 |
+
+When the agent's connection ends, all checkpoints are deleted and a stopped C64 runs on.
 
 ## The same demo on four machines
 

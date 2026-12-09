@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "c64": {
+      "type": "stdio",
+      "command": "python3",
+      "args": ["tools/c64_mcp.py"]
+    }
+  }
+}

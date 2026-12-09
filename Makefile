@@ -10,6 +10,8 @@
 #                     joystick from KEYS (tools/c64shot.py), screen -> build/shot.png, text screen -> build/shot.txt
 #                     sound -> build/shot.wav
 #                     e.g. make shot KEYS='wait 300; type hello; key RETURN; joy up+fire 20'
+#   make mcp          FujiNet-PC + VICE for an AI agent (tools/c64_mcp.py, the kit's .mcp.json): monitors on
+#                     MCP_PORT and MCP_PORT+1 (6530/6531), held by tools/c64_ctl.py; MCP_HIDDEN=1: no window
 #   make run NETIEC_PORT=1542 WEB_PORT=8003   other ports, e.g. next to another FujiNet-PC for IEC
 #
 # Before starting, tools/check-ports refuses to run when the ports are in use: another program on
@@ -41,7 +43,7 @@ VICE_UNITS := $(foreach u,$(UNITS),$(if $(filter 8 9 10 11,$(u)),\
                 -drive$(u)type 0 +drive$(u)truedrive -devicebackend$(u) 2 -trapdevice$(u),\
                 -realdevice$(u)))
 
-.PHONY: all run config fujinet stop clean shot
+.PHONY: all run config fujinet stop clean shot mcp
 
 all: build/hello-c.prg build/hello-asm.prg build/hello-bas.prg build/demo.prg build/samples.d64
 
@@ -105,6 +107,16 @@ shot: $(PRG) fujinet
 	# macOS drops DYLD_* on the way through /usr/bin/python3 (SIP): c64shot.py sets it for VICE itself
 	BRIDGE_LIBPATH=$(LIBPATH) BRIDGE_DIR=$(BRIDGE) NETIEC_PORT=$(NETIEC_PORT) python3 -I tools/c64shot.py $(MON_PORT) $(FRAMES) '$(KEYS)' \
 	  $(DEV)/build/shot -- $(VICE)/x64sc $(subst vice-run.log,vice-shot.log,$(VICE_ARGS)) $(VICE_UNITS) -autostart $(PRG)
+
+# for an AI agent: tools/c64_ctl.py runs VICE with its binary and text monitors on MCP_PORT/MCP_PORT+1
+# (127.0.0.1) and offers them to tools/c64_mcp.py on build/mcp/ctl.sock (owner-only)
+MCP_PORT   ?= 6530
+MCP_HIDDEN ?=
+mcp: $(PRG) fujinet
+	@tools/check-ports $(WEB_PORT) $(NETIEC_PORT) $(FUJINET) vice
+	BRIDGE_LIBPATH=$(LIBPATH) BRIDGE_DIR=$(BRIDGE) NETIEC_PORT=$(NETIEC_PORT) MCP_PRG=$(abspath $(PRG)) \
+	python3 -I tools/c64_ctl.py --port $(MCP_PORT) $(if $(MCP_HIDDEN),--hidden) -- \
+	  $(VICE)/x64sc $(subst vice-run.log,vice-mcp.log,$(VICE_ARGS)) $(VICE_UNITS) -autostart $(PRG)
 
 # only this kit's instance (matched by its path), never other projects' FujiNet-PC
 # ([f]ujinet: the regex still matches the process, but not the recipe shell, whose command line holds the pattern)
