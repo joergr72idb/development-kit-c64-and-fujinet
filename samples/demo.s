@@ -16,9 +16,15 @@
 ;   then (lower border) scroller, colour tables for the next frame, music.
 ;
 ; Each table entry is written as soon as its raster line begins ($D012 polled), at cycle
-; 6-13 of the line: before the screen window starts (cycle 16) and before the character
-; fetch of a bad line stops the CPU. The border stays black: polling jitters by 7 cycles,
-; and a $D020 write that late shows up as a ragged left border.
+; 6-13 of the line: before the screen window starts (cycle 16). The border stays black:
+; polling jitters by 7 cycles, and a $D020 write that late shows up as a ragged left border.
+; Bad lines (the first line of each text row, line = 3 mod 8) are different: there the VIC-II
+; stops the CPU from cycle 12 to 54, and a STA whose operand fetch falls on cycle 12 writes
+; at cycle 55 (found with the kit's MCP debugger, 2026-12-09: lines 83 and 123 kept the
+; colour of the line before, and in IRQ B the line after each bad line came 2-6 cycles too
+; late - a notch at the left edge of the bars). So a bad line's entry is written at the end
+; of the line before it: 52 cycles after that line's own write, at cycle 58-62 (right border,
+; horizontal blank) or 0-2 of the bad line, before the CPU is stopped.
 
         .export _demo_start, _scroll_buf, _scroll_len
 
@@ -91,17 +97,33 @@ _demo_start:
 ; --- raster interrupts (entered through the KERNAL: $FF48 has saved A, X, Y) --------------
 irq_a:  lda     #1
         sta     $D019
-        ldx     #$32
-        ldy     #0
+        ldx     #$31            ; starts at line $32 (border: the colour is not seen), so that
+        ldy     #$FF            ; line $33, a bad line, gets its entry early as well
 @line:  lda     bk,y
         inx
 @wait:  cpx     $D012
         bne     @wait
-        sta     $D021
+        sta     $D021           ; cycle w = 6..13 of line X
         iny
         cpy     #ENTRY_B
+        beq     @done
+        txa
+        and     #7
+        cmp     #2              ; line X+1 a bad line?
         bne     @line
-        lda     #$D1
+        lda     bk,y            ; then its entry now, at cycle w+52 (14 + 8 + 26 + 4),
+        inx                     ; the counting done before the write: after it, the
+        iny                     ; CPU is stopped from cycle 12 to 54 of the bad line
+        jsr     wait12
+        jsr     wait12
+        nop
+        sta     $D021
+        cpy     #ENTRY_B
+        beq     @done
+        lda     bk,y
+        inx
+        jmp     @wait
+@done:  lda     #$D1
         sta     $D012
         lda     #<irq_b
         sta     $0314
@@ -111,19 +133,38 @@ irq_a:  lda     #1
 
 irq_b:  lda     #1
         sta     $D019
-        ldx     #$D2
-        ldy     #ENTRY_B
+        ldx     #$D1            ; starts at line $D2 with entry 96 (the panel's blue, already
+        ldy     #ENTRY_B-1      ; there), so that line $D3, a bad line, is written early
 @line:  lda     bk,y
         inx
 @wait:  cpx     $D012
         bne     @wait
-        sta     $D021
+        sta     $D021           ; cycle w = 6..13 of line X
         lda     xs,y
         sta     $D016
         iny
         cpy     #LINES
+        beq     @done
+        txa
+        and     #7
+        cmp     #2              ; line X+1 a bad line?
         bne     @line
-        inc     frame
+        lda     bk,y            ; then its entries now: $D021 at cycle w+52 (22 + 8 + 18 + 4),
+        inx                     ; $D016 8 cycles later (cycle 3..11 of the bad line)
+        iny
+        jsr     wait12
+        nop
+        nop
+        nop
+        sta     $D021
+        lda     xs-1,y
+        sta     $D016
+        cpy     #LINES
+        beq     @done
+        lda     bk,y
+        inx
+        jmp     @wait
+@done:  inc     frame
         jsr     scroll
         jsr     colours
         jsr     music
@@ -134,6 +175,8 @@ irq_b:  lda     #1
         lda     #>irq_a
         sta     $0315
         jmp     $EA81
+
+wait12: rts                     ; JSR + RTS = 12 cycles
 
 ; --- scroller: 1 pixel per frame, a new character every 8 --------------------------------
 scroll: dec     fine

@@ -26,7 +26,9 @@ Toolchain only - real programs live in their own project folders and point `DEV`
 - Device specs and JSON queries go to the FujiNet in PETSCII as cc65 stores them: the IEC bus converts them to
   ASCII itself (`nativeTextToUnicode` in NDevice::fujidev_open). Converting them by hand swaps the cases.
 - samples/demo.s: raster colour writes come right after polling `$D012` (cycle 6-13); `$D020` writes that late
-  make a ragged left border, so only `$D021` changes per line.
+  make a ragged left border, so only `$D021` changes per line. Bad lines (line = 3 mod 8) stop the CPU from cycle 12:
+  their entry is written at the end of the line before (cycle 58-62 / 0-2), the counting done before that write
+  (measured with the MCP server 2026-12-09: every write at 6-13 or early, no notch at the bars' left edge).
 - By hand: start x64sc with `-remotemonitor`, then
   `printf 'm 0400 07e7\n' | nc -w 2 127.0.0.1 6510 > build/logs/screen.txt; tools/screen.py build/logs/screen.txt`.
   `grep -a 'Fuji cmd' build/logs/fujinet.log` lists commands that reached FujiNet-PC (`-a`: the log can contain NULs).
