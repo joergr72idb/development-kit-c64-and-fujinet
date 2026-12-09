@@ -63,5 +63,6 @@ Toolchain only - real programs live in their own project folders and point `DEV`
 - ld65's `-Ln` file is VICE's label format; c64_mcp writes build/mcp/labels.lbl without `__` (linker) and `@`
   (cc65's local @L1 in every function) names. `start_program` = autostart 0xdd (reset, LOAD, RUN) + a checkpoint
   at main: 2-3 s, FujiNet-PC needs no restart (unlike the Atari kit).
-- VICE's autostart puts the PRG into `~/.cache/vice/autostart-C64SC.d64` (make run/shot/mcp, since 2026-11-16).
+- VICE's autostart puts the PRG on a disk image: `-autostartprgdiskimage build/autostart-C64SC.d64` in VICE_ARGS
+  (without it: `~/.cache/vice/autostart-C64SC.d64`, from 2026-11-16 to 2026-12-09).
 

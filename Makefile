@@ -83,8 +83,10 @@ fujinet: | build
 
 # -config/-logfile: VICE's settings and log live in build/, never in ~/.config or ~/.local
 # keymap: German Mac keyboard, C64 "<-" on the § key (FujiNet CONFIG needs it to boot)
+# autostartprgdiskimage: autostart puts the PRG on a disk image - in build/, not ~/.cache/vice
 VICE_ARGS := -config $(DEV)/build/vicerc -logfile $(DEV)/build/logs/vice-run.log \
-             -keymap 0 -symkeymap $(DEV)/keymaps/c64-mac-de.vkm
+             -keymap 0 -symkeymap $(DEV)/keymaps/c64-mac-de.vkm \
+             -autostartprgdiskimage $(DEV)/build/autostart-C64SC.d64
 
 run: $(PRG) fujinet
 	@tools/check-ports $(WEB_PORT) $(NETIEC_PORT) $(FUJINET) vice
