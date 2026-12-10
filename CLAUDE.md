@@ -69,6 +69,9 @@ Toolchain only - real programs live in their own project folders and point `DEV`
 - VICE's autostart turns warp on and at its end back to what it found - during make mcp's own autostart that
   was warp, so start_program stayed at 230 fps: it sends `warp off` (2026-12-09).
 - A new MCP session loads the labels of make mcp's program (NAME.lbl next to it) on first use.
+  After `make mcp` again (a new VICE, maybe another program) it forgets labels and breakpoints
+  when it reconnects to c64_ctl - before that, start_program kept the old program's labels
+  (2026-12-10). c64_ctl serves one client: a second MCP server waits until the first lets go.
 - Input tools resume a stopped C64 BEFORE sending the input: resuming after it lost a stop the input caused
   at once (RESTORE -> NMI breakpoint at $FE43) - 2026-12-09.
 - ld65's `-Ln` file is VICE's label format; c64_mcp writes build/mcp/labels.lbl without `__` (linker) and `@`

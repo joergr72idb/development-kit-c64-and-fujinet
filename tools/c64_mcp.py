@@ -131,6 +131,9 @@ class Session:
                 s = socket.socket(socket.AF_UNIX)
                 s.connect(SOCK)
                 self.f = s.makefile("rw", encoding="latin1")
+                if getattr(self, "connected", False):
+                    self.forget_vice()
+                self.connected = True
             try:
                 self.f.write(json.dumps(req) + "\n")
                 self.f.flush()
@@ -145,6 +148,15 @@ class Session:
                 self.f = None
                 if attempt or req.get("op") == "quit":
                     raise Error("the connection to c64_ctl.py is gone (VICE ended?)")
+
+    def forget_vice(self):
+        """a new VICE (make mcp again, maybe with another program): its labels and checkpoints
+        are not those of the old one - else start_program took the old program's labels"""
+        self.labels = {}
+        self.by_addr = {}
+        self.label_file = None
+        self.tried_labels = False
+        self.bps = []
 
     def bin(self, *cmds):
         """binary monitor commands: [(type, body bytes)] -> list of answers (body as bytes)"""
