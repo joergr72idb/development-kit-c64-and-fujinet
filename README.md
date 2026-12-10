@@ -221,3 +221,8 @@ contributors!**
 [xa](https://www.floodgap.com/retrotech/xa/), [GNU Bison](https://www.gnu.org/software/bison/),
 [dos2unix](https://waterlan.home.xs4all.nl/dos2unix.html), [GNU Autoconf](https://www.gnu.org/software/autoconf/)
 and [Automake](https://www.gnu.org/software/automake/).
+
+## Licence
+
+The kit's own files (scripts, samples, Makefile, tools): MIT, see [LICENSE](LICENSE). Each part it
+builds keeps its own licence. fujinet-lib is GPL-3.0: keep that in mind when you give away a program linked with it.
