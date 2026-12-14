@@ -196,7 +196,9 @@ tune and the temperature in Celle, fetched live over the network - each made wit
 - **Keyboard:** `keymaps/c64-mac-de.vkm` = VICE's German map plus the C64 ← key on §, ß and `.
 - VICE's settings and log stay in `build/` (`-config build/vicerc`, `-logfile`), never in the home folder.
 - **Real hardware:** the Meatloaf board (LOLIN D32 Pro) can also run FujiNet's `fujinet-iec-lolin-d32`
-  firmware – same pins (ATN 32, CLK 33, DATA 25, SRQ 26, RESET 34).
+  firmware – same pins (ATN 32, CLK 33, DATA 25, SRQ 26, RESET 34). The kit has a ready image in
+  `firmware/fujinet-iec-lolin-d32/` and `tools/flash-fujinet-iec`; parts, wiring and flashing are in
+  [docs/hardware.md](docs/hardware.md).
 
 ## The other kits
 
@@ -235,6 +237,20 @@ contributors!**
 [xa](https://www.floodgap.com/retrotech/xa/), [GNU Bison](https://www.gnu.org/software/bison/),
 [dos2unix](https://waterlan.home.xs4all.nl/dos2unix.html), [GNU Autoconf](https://www.gnu.org/software/autoconf/)
 and [Automake](https://www.gnu.org/software/automake/).
+
+## Build your own reference library
+
+The manuals of the time - programmer's references, technical guides, ROM listings, the
+datasheets of the chips - are the best source for registers, addresses, timings and ROM or
+operating system calls: better than memory, and much better than an AI's guess. This repository
+cannot ship them, because most are still under copyright. **Everyone has to build their own
+library.** Many C64 books and manuals are scanned on the Internet Archive
+([archive.org](https://archive.org)); check the rights for each one before you download it.
+
+Keep the PDFs next to the repositories, outside git, for example `../reference/<machine>/`, with a
+text version of each (OCR, e.g. `ocrmypdf` and `pdftotext`) so that `grep` finds a register in
+seconds. This repository's `CLAUDE.md` tells an AI agent to search that folder before it states a
+hardware fact, and to name book and page; without the folder it says so instead of guessing.
 
 ## Licence
 

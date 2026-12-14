@@ -1,0 +1,57 @@
+#!/bin/sh
+# Flashes the FujiNet IEC firmware in firmware/fujinet-iec-lolin-d32/ onto a LOLIN D32 Pro
+# (ESP32-WROVER, 16 MB flash) built as in docs/hardware.md:
+#   flash-fujinet-iec PORT [--backup FILE] [--erase]
+# It first reads the chip on PORT and stops unless it is an ESP32 (not S3) with 16 MB flash.
+#   --backup FILE  save the board's whole flash to FILE first (e.g. a Meatloaf you want back later;
+#                  restore with: esptool.py --port PORT write_flash 0 FILE)
+#   --erase        erase the whole flash first (old settings of another firmware are gone)
+# Asks before writing. Needs esptool (esptool.py from pip/PlatformIO, or the esptool package).
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd)/firmware/fujinet-iec-lolin-d32
+PORT=$1; shift 2>/dev/null || true
+[ -n "$PORT" ] || { echo "usage: $0 PORT [--backup FILE] [--erase]   (PORT e.g. /dev/ttyUSB0)" >&2; exit 2; }
+BACKUP= ERASE=
+while [ $# -gt 0 ]; do
+    case $1 in
+        --backup) BACKUP=$2; shift 2 ;;
+        --erase)  ERASE=1; shift ;;
+        *) echo "unknown option: $1" >&2; exit 2 ;;
+    esac
+done
+
+ESPTOOL=
+for t in esptool.py esptool "$HOME/.platformio/penv/bin/esptool.py"; do
+    command -v "$t" >/dev/null 2>&1 && { ESPTOOL=$t; break; }
+done
+[ -n "$ESPTOOL" ] || { echo "esptool not found: pip install esptool (or install PlatformIO)" >&2; exit 1; }
+
+echo "== checking the image files"
+if command -v sha256sum >/dev/null 2>&1; then SUM="sha256sum"; else SUM="shasum -a 256"; fi   # macOS: shasum
+(cd "$DIR" && $SUM -c SHA256SUMS) || { echo "image files damaged or missing in $DIR" >&2; exit 1; }
+
+echo "== reading the chip on $PORT"
+INFO=$("$ESPTOOL" --port "$PORT" flash_id 2>&1) || { echo "$INFO"; echo "no ESP32 answered on $PORT" >&2; exit 1; }
+echo "$INFO" | grep -E 'Chip is|MAC|flash size'
+echo "$INFO" | grep -q 'Detecting chip type... ESP32$' || { echo "not a classic ESP32 (an S3 or other chip needs another image)" >&2; exit 1; }
+echo "$INFO" | grep -q 'flash size: 16MB' || { echo "flash is not 16 MB: this image needs a 16 MB board (LOLIN D32 Pro)" >&2; exit 1; }
+
+printf "Write FujiNet IEC to the board on %s%s? [y/N] " "$PORT" "${ERASE:+ (erasing it first)}"
+read -r answer
+[ "$answer" = y ] || [ "$answer" = Y ] || { echo "nothing written"; exit 0; }
+
+if [ -n "$BACKUP" ]; then
+    echo "== backing up 16 MB to $BACKUP (about 4 minutes)"
+    "$ESPTOOL" --port "$PORT" --baud 921600 read_flash 0 0x1000000 "$BACKUP"
+fi
+[ -n "$ERASE" ] && "$ESPTOOL" --port "$PORT" erase_flash
+
+echo "== writing"
+# offsets: build/flasher_args.json of the firmware build (see firmware/fujinet-iec-lolin-d32/BUILD.md)
+"$ESPTOOL" --chip esp32 --port "$PORT" --baud 921600 write_flash -z \
+    0x1000   "$DIR/bootloader.bin" \
+    0x8000   "$DIR/partitions.bin" \
+    0x10000  "$DIR/firmware.bin" \
+    0xa10000 "$DIR/update.bin" \
+    0xa70000 "$DIR/littlefs.bin"
+echo "== done: the board restarts as FujiNet IEC (next steps: docs/hardware.md)"

@@ -1,0 +1,29 @@
+{
+    "version": "v1.6.2-dev",
+    "version_date": "2026-06-18 09:35:40",
+    "build_date": "2026-12-13 23:50:57",
+    "description": "[cpm] Make closing CPM: stop the CP/M task for good (#2376)  Reported on H89 NetCat: \\`NC CPM:\\`, \\`DIR\\`, BREAK, repeated a couple of times ends in \\`Could not connect: error 144\\` (NDEV_STATUS::GENERAL).  **Cause.** \\`stopCPM()\\` set RunCPM's \\`Status = 1\\`, then sent a CTRL-C to wake the console read. At the \\`A>\\` prompt a CTRL-C sets \\`Status = 2\\` (warm boot, \\`runcpm/cpm.h\\`), overwriting the stop. \\`_cpm_run()\\` then re-booted CP/M, and after a blind 300 ms the queues were deleted under the live task. Each hang-up leaked a task with its 32K stack and 64K RAM; after a few, \\`open()\\` could not create a task. On fujinet-pc the same path left \\`close()\\` stuck in \\`join()\\`.  **Fix.** - \\`_cpm_stop_requested\\` (never touched by RunCPM) ends the run loop. - ESP: console read and write wait in 100 ms slices and check it, so a task blocked on a full output queue (e.g. \\`TYPE\\` of a long file, then BREAK) can leave too. - ESP: \\`close()\\` waits up to 2 s for the task to give a semaphore before deleting the queues; on timeout it logs and leaks them rather than free them under a live task. - fujinet-pc: queues are emptied on \\`open()\\`, so a leftover CTRL-C cannot reach the next session.  **Tested.** \\`CPM.cpp\\` compiles (syntax check) in the PC build. Not yet run: ESP32 build, and the open/DIR/BREAK loop on hardware or the H89 emulator. ",
+    "git_commit": "8cc29e8b5",
+    "files": [
+        {
+            "filename": "bootloader.bin",
+            "offset": "0x1000"
+        },
+        {
+            "filename": "partitions.bin",
+            "offset": "0x8000"
+        },
+        {
+            "filename": "firmware.bin",
+            "offset": "0x10000"
+        },
+        {
+            "filename": "update.bin",
+            "offset": "0xA10000"
+        },
+        {
+            "filename": "littlefs.bin",
+            "offset": "0xA70000"
+        }
+    ]
+}
