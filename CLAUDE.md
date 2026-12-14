@@ -77,3 +77,11 @@ Toolchain only - real programs live in their own project folders and point `DEV`
 - VICE's autostart puts the PRG on a disk image: `-autostartprgdiskimage build/autostart-C64SC.d64` in VICE_ARGS
   (without it: `~/.cache/vice/autostart-C64SC.d64`, from 2026-11-16 to 2026-12-09).
 
+
+## Reference library (local, never in git)
+
+- Before stating registers, addresses, timings or ROM/BIOS/OS calls, search the private reference
+  library first: `cd ../reference && _tools/find.sh PATTERN c64` (C64 books; fujinet for the FujiNet manuals). Name the source with book
+  and PDF page (e.g. "Programmierlexikon für den Atari ST p.90"). The text is OCR: check hex values
+  and tables on the PDF page itself. If the library is missing (another computer) or has nothing,
+  say so instead of guessing.
