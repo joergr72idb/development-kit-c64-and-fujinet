@@ -79,6 +79,8 @@ writing anything. It needs `esptool` (`pip install esptool`, or the one Platform
 Quest of the Four's C64 client (`quest.d64` from a TNFS server in the LAN) logged in to its server
 over FujiNet and played against three bots.
 
+![Quest of the Four on a real C64C with the flashed board](photos/c64-quest-fujinet-real.jpg)
+
 **Device numbers:** FujiNet IEC uses 4, 8-15, 16, 29 and 30. Don't run it on the same bus as a
 Meatloaf or another drive on these numbers: one FujiNet per C64.
 
