@@ -72,12 +72,13 @@ writing anything. It needs `esptool` (`pip install esptool`, or the one Platform
    screen; it connects anyway. Afterwards the web UI on the board's IP address shows the settings too.
 4. Add a TNFS host (your own server's address, or a public one), pick a `.d64` and mount it in
    **slot 1** - that is drive 8 (slot 2 is drive 9, and so on).
-5. Leave CONFIG with **←** (the key at the top left, next to `1`): it boots the mounted disk. If you
-   land in BASIC instead, load the program by hand, e.g. `LOAD"QUEST",8` and `RUN`.
+5. Start the disk by hand: switch the C64 off and on. The FujiNet runs from USB and keeps the disk
+   mounted, so drive 8 is now your disk: `LOAD"*",8,1` and `RUN`. (On the real C64 the **←** key in
+   CONFIG did not boot the disk in our test; in the emulator, `make config`, it does.)
 
-**Tested 2026-12-14** on a real C64 with a freshly flashed board: steps 1-5 as written, then
-Quest of the Four's C64 client (`quest.d64` from a TNFS server in the LAN) logged in to its server
-over FujiNet and played against three bots.
+**Tested 2026-12-14** on a real C64 with a freshly flashed board: steps 1-5 as written
+(`LOAD"*",8,1` after a power cycle), then Quest of the Four's C64 client (`quest.d64` from a TNFS
+server in the LAN) logged in to its server over FujiNet and played against three bots.
 
 ![Quest of the Four on a real C64C with the flashed board](photos/c64-quest-fujinet-real.jpg)
 
