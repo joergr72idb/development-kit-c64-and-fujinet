@@ -1,0 +1,54 @@
+{
+  "retrokit": "0.1",
+  "kit": "development-kit-c64-and-fujinet",
+  "machine": "c64",
+  "name": "Commodore 64",
+  "cpu": "6510",
+  "screen": { "columns": 40, "rows": 25 },
+  "languages": [
+    { "id": "c",     "tool": "cc65 (cl65 -t c64)" },
+    { "id": "asm",   "tool": "ca65" },
+    { "id": "basic", "tool": "petcat (VICE)" }
+  ],
+  "network": {
+    "hardware": "fujinet",
+    "emulated_by": "FujiNet-PC over NetIEC (VICE bridge)",
+    "library": { "include": "opt/fujinet-lib", "lib": "opt/fujinet-lib/fujinet-c64-*.lib" }
+  },
+  "emulator": "VICE x64sc (dillera/vice-fn)",
+  "roms": [],
+  "setup": {
+    "linux": "tools/setup-linux.sh",
+    "macos": "tools/setup-macos.sh",
+    "parts": ["cc65", "fujinet-lib", "fujinet-pc", "vice"]
+  },
+  "program": {
+    "formats": ["prg", "d64"],
+    "give_as": { "variable": "PROGRAM", "value": "{file}", "old_variable": "PRG" }
+  },
+  "commands": {
+    "check": "make check",
+    "build": "make",
+    "run":   "make run PROGRAM={file}",
+    "shot":  "make shot PROGRAM={file} SHOT_MS={ms} KEYS={keys}",
+    "mcp":   "make mcp PROGRAM={file}",
+    "stop":  "make stop"
+  },
+  "shot": {
+    "outputs": ["build/shot.png", "build/shot.txt", "build/shot.wav"],
+    "shot_ms": { "variable": "SHOT_MS", "becomes": "FRAMES = ms x 50 / 1000" },
+    "fps": 50,
+    "frames_mean": "wall clock from the start (VICE runs at real speed)",
+    "keys": ["wait N", "type TEXT", "key NAME", "press NAME[+NAME] [N]", "joy DIR [N]", "joy1 DIR [N]"],
+    "key_core": {"wait": "wait Nms", "bare_wait": "frames", "joy": "joystick port 2 (joy1 = port 1); ESC = RUN/STOP"},
+    "needs": [],
+    "after": null
+  },
+  "mcp": { "name": "c64", "transport": "stdio", "command": "python3 tools/c64_mcp.py", "started_by": "make mcp" },
+  "ports": {
+    "WEB_PORT":    { "default": 8001, "proto": "tcp", "what": "FujiNet-PC web UI (127.0.0.1)" },
+    "NETIEC_PORT": { "default": 1541, "proto": "tcp", "what": "NetIEC, VICE bridge <-> FujiNet-PC" },
+    "MON_PORT":    { "default": 6520, "proto": "tcp", "what": "VICE binary monitor during make shot" },
+    "MCP_PORT":    { "default": 6530, "proto": "tcp", "what": "VICE monitors during make mcp (and +1)" }
+  }
+}
