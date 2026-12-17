@@ -8,11 +8,11 @@ sound of the whole run is recorded to OUT_PREFIX.wav.
 
 SCRIPT: commands separated by ';', one after another from the start (PAL: 50 frames = 1 s; timed
 by the clock, as VICE runs at real speed):
-    wait N               nothing for N frames
+    wait N               nothing for N frames (wait Nms: N milliseconds)
     type TEXT            typed through the keyboard buffer (as the KERNAL reads it: BASIC, cc65's
-                         cgetc); upper case letters come out shifted
-    key NAME             one key through the keyboard buffer: RETURN DEL HOME CLR UP DOWN LEFT RIGHT
-                         F1..F8 RUNSTOP SPACE, or a character
+                         cgetc); upper case letters come out shifted; \\n is RETURN
+    key NAME             one key through the keyboard buffer: RETURN ENTER DEL HOME CLR UP DOWN LEFT
+                         RIGHT F1..F8 RUNSTOP SPACE, ESC (= RUN/STOP), or a character
     press NAME [N]       one key held in the keyboard matrix for N frames (default 3), for programs
                          that scan the keyboard themselves: a letter or digit, SPACE RETURN DEL
                          RUNSTOP F1 F3 F5 F7 DOWN RIGHT CTRL CBM LSHIFT RSHIFT HOME, or RESTORE;
@@ -21,6 +21,8 @@ by the clock, as VICE runs at real speed):
     joy DIR [N]          joystick in port 2 for N frames (default 10): up down left right upleft ...,
                          any of them +fire, or fire alone
     joy1 DIR [N]         the same in port 1
+The N of press and joy may be given in milliseconds too (joy up 200ms). wait, type, key and joy are
+the key script core: they mean the same in every kit (wait 500ms is half a second everywhere).
 """
 import os
 import signal
@@ -37,7 +39,7 @@ FPS = 50.0
 PETSCII_KEYS = {
     "RETURN": 13, "DEL": 20, "HOME": 19, "CLR": 147, "UP": 145, "DOWN": 17, "LEFT": 157,
     "RIGHT": 29, "F1": 133, "F3": 134, "F5": 135, "F7": 136, "F2": 137, "F4": 138, "F6": 139,
-    "F8": 140, "RUNSTOP": 3, "SPACE": 32,
+    "F8": 140, "RUNSTOP": 3, "SPACE": 32, "ENTER": 13, "ESC": 3,
 }
 # keyboard matrix (row = CIA1 port A bit, column = port B bit)
 MATRIX = {}
@@ -67,6 +69,17 @@ def petscii(c):
     sys.exit(f"c64shot: no PETSCII key for {c!r}")
 
 
+def count(arg, default):
+    """N frames, or Nms milliseconds (50 frames a second)"""
+    if not arg:
+        return default
+    if arg.endswith("ms") and arg[:-2].isdigit():
+        return max(1, round(int(arg[:-2]) * 50 / 1000))
+    if arg.isdigit():
+        return int(arg)
+    sys.exit(f"c64shot: {arg!r} is no number of frames or milliseconds (e.g. 50 or 1000ms)")
+
+
 def parse(script, total):
     """-> list of (frame, action, args); exits on errors before VICE starts"""
     out, t = [], 0
@@ -77,9 +90,9 @@ def parse(script, total):
         word, _, arg = cmd.partition(" ")
         parts = arg.split()
         if word == "wait":
-            t += int(arg)
+            t += count(arg.strip(), None)
         elif word == "type":
-            data = bytes(petscii(c) for c in arg)
+            data = bytes(13 if c == "\n" else petscii(c) for c in arg.replace("\\n", "\n"))
             out.append((t, "feed", data))
             t += 2 * len(data)                    # the KERNAL takes about one key per frame
         elif word == "key":
@@ -96,14 +109,14 @@ def parse(script, total):
             # A+B+...: pressed in this order 2 frames apart, released together - the KERNAL sees
             # RUN/STOP only at its next keyboard scan, so RUNSTOP+RESTORE needs RUN/STOP down first
             names = [parts[0].upper()] if parts[0] == "+" else parts[0].upper().split("+")
-            n = int(parts[1]) if len(parts) > 1 else 3
+            n = count(parts[1] if len(parts) > 1 else "", 3)
             for i, name in enumerate(names):
                 if name != "RESTORE" and name not in MATRIX:
                     sys.exit(f"c64shot: unknown matrix key {name!r}")
                 out.append((t + 2 * i, "matrix", (name, n + 2 * (len(names) - 1 - i))))
             t += n + 2 * (len(names) - 1) + 3
         elif word in ("joy", "joy1"):
-            n = int(parts[1]) if len(parts) > 1 else 10
+            n = count(parts[1] if len(parts) > 1 else "", 10)
             d = parts[0].lower()
             fire = d == "fire" or d.endswith("+fire")
             d = "" if d == "fire" else d.removesuffix("+fire")

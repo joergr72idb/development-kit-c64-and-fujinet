@@ -94,13 +94,16 @@ can be a few seconds shorter than the run. FujiNet-PC is started as for `make ru
 after itself: a FujiNet-PC it started is stopped at the end (also when the run fails), one that was
 running before keeps running.
 
-`KEYS` (`tools/c64shot.py`): commands separated by `;` - `wait N` (frames), `type TEXT` (through the
-keyboard buffer, as BASIC and cc65's `cgetc` read it; upper case letters come out shifted), `key NAME`
-(RETURN DEL HOME CLR UP DOWN LEFT RIGHT F1-F8 RUNSTOP SPACE or a character, also through the buffer),
+`KEYS` (`tools/c64shot.py`): commands separated by `;` - `wait N` (frames; `wait Nms`: milliseconds),
+`type TEXT` (through the keyboard buffer, as BASIC and cc65's `cgetc` read it; upper case letters come
+out shifted; `\n` is RETURN), `key NAME` (RETURN ENTER DEL HOME CLR UP DOWN LEFT RIGHT F1-F8 RUNSTOP
+SPACE, ESC = RUN/STOP, or a character, also through the buffer),
 `press NAME [N]` (held in the keyboard matrix, for programs that scan it themselves; also RESTORE;
 several keys at once with `+`, e.g. `press RUNSTOP+RESTORE` or `press LSHIFT+X`),
 `joy DIR [N]` / `joy1 DIR [N]` (port 2 / port 1: up, down, left, right, upleft, ..., with `+fire`, or
-`fire`). As on a real C64, joystick 1 also shows up as key presses.
+`fire`); `N` in frames or as `Nms`. As on a real C64, joystick 1 also shows up as key presses.
+`wait`, `type`, `key` and `joy` are the key script core: they mean the same in every kit
+(`wait 500ms` is half a second everywhere).
 
 **FujiNet CONFIG on the C64:** pick a host with the cursor keys + RETURN, a file with RETURN, then
 the drive slot (1–8 or cursor keys) and RETURN (read only) or W (read/write). The C64 **←** key
