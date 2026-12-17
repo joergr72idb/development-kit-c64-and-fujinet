@@ -318,6 +318,11 @@ def main():
     srv.settimeout(0.5)
     print(f"x64sc runs (pid {v.p.pid}), monitors on 127.0.0.1:{port}/{port + 1}; "
           f"control socket {SOCK}", flush=True)
+
+    def stop(signum, frame):
+        raise KeyboardInterrupt     # VICE runs in its own session: end it like on Ctrl-C
+    signal.signal(signal.SIGTERM, stop)     # kill, an IDE stopping the task
+    signal.signal(signal.SIGHUP, stop)      # the terminal was closed
     try:
         while v.alive():
             try:

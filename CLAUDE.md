@@ -81,6 +81,8 @@ Toolchain only - real programs live in their own project folders and point `DEV`
   at main: 2-3 s, FujiNet-PC needs no restart (unlike the Atari kit).
 - VICE's autostart puts the PRG on a disk image: `-autostartprgdiskimage build/autostart-C64SC.d64` in VICE_ARGS
   (without it: `~/.cache/vice/autostart-C64SC.d64`, from 2026-11-16 to 2026-12-09).
+- tools/c64_ctl.py starts VICE in its own session: it must end VICE itself. Ctrl-C, SIGTERM and SIGHUP (terminal
+  closed, an IDE stopping the task) all go through its `finally` (2026-12-17; before, SIGTERM/SIGHUP left VICE running).
 - `retrokit.json` (2026-12-17) describes the kit for tools that drive several kits (format 0.1, see README):
   keep it in step when targets, variables, ports, outputs, key commands or the MCP server change.
 
