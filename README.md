@@ -75,6 +75,10 @@ make shot PROGRAM=/path/to/my.prg   # PROGRAM= = PRG=, the name all kits share
 `PROGRAM=file` names the program for `run`, `shot` and `mcp` the same way in every kit (the Atari, C64 and CPC kits so far), for scripts and tools that drive several kits; here it is the same as `PRG=` (if both are given, `PRG=` wins). Use an absolute path when the
 program is not in the kit folder (`make -C` changes into the kit first).
 
+`make check` tells whether the kit is ready: every tool, ROM and system program the targets need,
+as `ok`, `MISSING` (with the command that fixes it) or `optional`. It fails (make exits non-zero) when
+something required is missing, so scripts and tools can test a kit before they use it.
+
 `make shot` is for checking a program without watching it (scripts, AI assistants): VICE runs
 without a window for `FRAMES` frames (default 600 = 12 s PAL, timed by the clock), gets the keys and
 joystick moves in `KEYS` through its binary monitor (127.0.0.1:`MON_PORT`, default 6520), and at

@@ -3,6 +3,7 @@
 # All tools live in opt/ (built by tools/setup-macos.sh or tools/setup-linux.sh).
 #
 #   make              build the samples into build/ (PRGs + build/samples.d64)
+#   make check        is the kit ready? tools, ROMs, system programs: ok / MISSING + the fix
 #   make run          FujiNet-PC + VICE with build/hello-c.prg (other program: make run PRG=path)
 #   PROGRAM=path      the same as PRG=path, for run, shot and mcp - the name every kit understands
 #   make config       FujiNet-PC + VICE with FujiNet as drive 8, for CONFIG.PRG
@@ -51,7 +52,7 @@ VICE_UNITS := $(foreach u,$(UNITS),$(if $(filter 8 9 10 11,$(u)),\
                 -drive$(u)type 0 +drive$(u)truedrive -devicebackend$(u) 2 -trapdevice$(u),\
                 -realdevice$(u)))
 
-.PHONY: all run config fujinet stop clean shot mcp
+.PHONY: all run config fujinet stop clean shot mcp check
 
 all: build/hello-c.prg build/hello-asm.prg build/hello-bas.prg build/demo.prg build/samples.d64
 
@@ -133,6 +134,23 @@ mcp: $(PRG) fujinet
 stop:
 	@pkill -f "$(DEV)/tools/[r]un-fujinet" || true
 	@pkill -f "$(FUJINET)/[f]ujinet" || true
+
+# make check: is the kit ready? Every tool, ROM and system program the targets need: ok, MISSING
+# (with the command that fixes it) or optional; it fails (make exits non-zero) when something required is missing
+check:
+	@ok=1; \
+	need() { if [ -n "$$1" ] && [ -e "$$1" ]; then printf 'ok        %s\n' "$$2"; else printf 'MISSING   %s - %s\n' "$$2" "$$3"; ok=0; fi; }; \
+	cmd()  { if command -v "$$1" >/dev/null 2>&1; then printf 'ok        %s\n' "$$1"; else printf 'MISSING   %s - %s\n' "$$1" "$$2"; ok=0; fi; }; \
+	may()  { if [ -e "$$1" ]; then printf 'ok        %s\n' "$$2"; else printf 'optional  %s - %s\n' "$$2" "$$3"; fi; }; \
+	need '$(CL65)' 'cc65' 'tools/setup-linux.sh cc65 (macOS: tools/setup-macos.sh cc65)'; \
+	need '$(firstword $(FNLIBA))' 'fujinet-lib' 'tools/setup-linux.sh fujinet-lib (macOS: tools/setup-macos.sh fujinet-lib)'; \
+	need '$(VICE)/x64sc' 'VICE x64sc' 'tools/setup-linux.sh vice (macOS: tools/setup-macos.sh vice)'; \
+	need '$(VICE)/c1541' 'VICE c1541' 'tools/setup-linux.sh vice (macOS: tools/setup-macos.sh vice)'; \
+	need '$(VICE)/petcat' 'VICE petcat' 'tools/setup-linux.sh vice (macOS: tools/setup-macos.sh vice)'; \
+	need '$(BRIDGE)/netiecctl' 'VICE NetIEC bridge' 'tools/setup-linux.sh vice (macOS: tools/setup-macos.sh vice)'; \
+	need '$(FUJINET)/fujinet' 'FujiNet-PC' 'tools/setup-linux.sh fujinet-pc (macOS: tools/setup-macos.sh fujinet-pc)'; \
+	cmd 'python3' 'sudo apt install python3 (macOS: brew install python3)'; \
+	if [ $$ok = 1 ]; then echo "the kit is ready"; else echo "the kit is NOT ready: see MISSING above"; exit 1; fi
 
 clean:
 	rm -f build/*.prg build/*.d64 build/*.map build/*.lbl build/*.o build/shot.*
