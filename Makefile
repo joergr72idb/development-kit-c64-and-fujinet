@@ -3,6 +3,7 @@
 # All tools live in opt/ (built by tools/setup-macos.sh or tools/setup-linux.sh).
 #
 #   make              build the samples into build/ (PRGs + build/samples.d64)
+#   SHOT_MS=ms        how long make shot runs, in milliseconds (the unit every kit understands)
 #   make check        is the kit ready? tools, ROMs, system programs: ok / MISSING + the fix
 #   make run          FujiNet-PC + VICE with build/hello-c.prg (other program: make run PRG=path)
 #   PROGRAM=path      the same as PRG=path, for run, shot and mcp - the name every kit understands
@@ -110,6 +111,17 @@ config: fujinet
 # headless: VICE with SDL's dummy video and sound, driven through its binary monitor on MON_PORT
 # (127.0.0.1) by tools/c64shot.py: keys/joystick at the script's frames, then screen + text screen.
 FRAMES    ?= 600
+# SHOT_MS=ms: how long make shot runs, in milliseconds - the unit all kits share; here
+# 50 frames per second, counted from the start (wall clock) (FRAMES= still works and wins)
+SHOT_MS ?=
+ifneq ($(SHOT_MS),)
+ifneq ($(shell printf '%s' '$(SHOT_MS)' | grep -x '[0-9][0-9]*'),$(SHOT_MS))
+$(error SHOT_MS=$(SHOT_MS): a number of milliseconds, e.g. SHOT_MS=5000)
+endif
+ifeq ($(origin FRAMES),file)
+FRAMES := $(shell echo $$(( ($(SHOT_MS) * 50 + 500) / 1000 )))
+endif
+endif
 KEYS      ?=
 MON_PORT  ?= 6520
 shot: $(PRG) fujinet
