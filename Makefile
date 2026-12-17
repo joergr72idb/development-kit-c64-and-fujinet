@@ -4,6 +4,7 @@
 #
 #   make              build the samples into build/ (PRGs + build/samples.d64)
 #   make run          FujiNet-PC + VICE with build/hello-c.prg (other program: make run PRG=path)
+#   PROGRAM=path      the same as PRG=path, for run, shot and mcp - the name every kit understands
 #   make config       FujiNet-PC + VICE with FujiNet as drive 8, for CONFIG.PRG
 #   make stop         stop this kit's FujiNet-PC
 #   make shot         headless run (no window) of PRG for FRAMES frames (default 600 = 12 s PAL), keys and
@@ -36,6 +37,13 @@ export CC65_HOME := $(DEV)/opt/cc65/share/cc65
 
 CFLAGS    := -t c64 -O -I $(FNLIB) -g
 PRG       ?= build/hello-c.prg
+# PROGRAM=file: the program for run/shot/mcp under the name all kits share (PRG= still works and wins)
+PROGRAM   ?=
+ifneq ($(PROGRAM),)
+ifeq ($(origin PRG),file)
+PRG       := $(PROGRAM)
+endif
+endif
 UNITS     ?= 16 29 30
 
 # units 8-11 replace VICE's own drives (no drive, OpenCBM backend), 12-30 become real devices
