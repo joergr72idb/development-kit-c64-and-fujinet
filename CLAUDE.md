@@ -21,6 +21,12 @@ Toolchain only - real programs live in their own project folders and point `DEV`
   counted 3 of 3), `press RUNSTOP+RESTORE` gives the warm start - in a `+` combination the keys go down 2 frames
   apart (RUN/STOP first: the KERNAL sees it only at its next keyboard scan) and come up together.
   cc65 programs switch to the lower case charset - the text dump follows $D018.
+  Own character sets (2026-12-17, tools/c64text.py, shared by shot.txt and MCP screen_text): the VIC sees the ROM
+  set only at $1000/$1800 in banks 0 and 2 (Programmer's Reference Guide p.127); any other base is RAM - its 256
+  glyphs are matched against chargen-901225-01.bin (both sets, inverse too): letters copied from the ROM read as
+  text, the rest is graphics (`#` in shot.txt, `▒` in MCP). Tested: Quest's C64 client (set at $C800) status lines
+  in full, hello-c (ROM lower case) unchanged. tools/*.py run with `python3 -I`: c64text is imported via
+  sys.path from the script's own folder.
   Sound: `-sounddev wav` writes build/shot.wav (`-sounddev dummy` + `-soundrecdev wav` gives an empty WAV;
   `-sounddev sdl` with SDL's dummy audio hangs VICE before the monitor answers - both tried 2026-11-17).
 - Device specs and JSON queries go to the FujiNet in PETSCII as cc65 stores them: the IEC bus converts them to

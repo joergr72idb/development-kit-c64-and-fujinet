@@ -391,15 +391,14 @@ class Session:
         lower = d018 & 2
         scr = self.read(base, 1000, "ram")
         ecm = d011 & 0x40
-        rows = []
-        for r in range(25):
-            row = scr[r * 40:r * 40 + 40]
-            rows.append("".join(screen_char(c & 0x3F if ecm else c, lower) for c in row).rstrip())
-        while rows and not rows[-1]:
-            rows.pop()
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python3 -I leaves our folder out
+        import c64text
+        chars = None if rom else c64text.own_set_chars(self.read(charset, 0x800, "ram"), graphics="▒")
+        rows = c64text.lines(scr, lower, chars, "▒", ecm)
         head = []
         if not rom:
-            head.append(f"(own character set at ${charset:04X}: characters as the ROM would show them)")
+            head.append(f"(own character set at ${charset:04X}: glyphs matched against the ROM's, the rest ▒)"
+                        if chars else f"(own character set at ${charset:04X}: characters as the ROM would show them)")
         if d016 & 0x10:
             head.append("(multicolour text mode)")
         return "\n".join(head + rows) if rows or head else "(empty screen)"

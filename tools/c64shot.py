@@ -203,31 +203,15 @@ def screenshot(mon, path):
 
 
 def text_screen(mon, path):
+    """build/shot.txt: the text screen (c64text.py: ROM set, or an own set matched against the ROM)"""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python3 -I leaves our folder out
+    import c64text
     d018, dd00 = mon.mem(0xD018, 0xD018)[2], mon.mem(0xDD00, 0xDD00)[2]
-    base = (3 - (dd00 & 3)) * 0x4000 + (d018 >> 4) * 0x400
-    lower = d018 & 2                                     # the upper/lower case character set
+    base, charset, rom, lower = c64text.vic_charset(d018, dd00)
     scr = mon.mem(base, base + 999)[2:]
-    lines = []
-    for r in range(25):
-        line = ""
-        for c in scr[r * 40:r * 40 + 40]:
-            c &= 0x7F                                    # reverse characters as normal ones
-            if c == 0:
-                ch = "@"
-            elif c <= 26:
-                ch = chr(c + (96 if lower else 64))
-            elif c < 32:
-                ch = "[£]^_"[c - 27]                       # [ pound ] up-arrow left-arrow
-            elif c < 64:
-                ch = chr(c)
-            elif lower and 65 <= c <= 90:
-                ch = chr(c)
-            else:
-                ch = " " if c == 96 else "#"             # graphics characters
-            line += ch
-        lines.append(line.rstrip())
+    chars = None if rom else c64text.own_set_chars(mon.mem(charset, charset + 0x7FF)[2:])
     with open(path, "w") as f:
-        f.write("\n".join(lines) + "\n")
+        f.write("\n".join(c64text.lines(scr, lower, chars)) + "\n")
 
 
 # ---- main -----------------------------------------------------------------------------------------
