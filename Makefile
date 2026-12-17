@@ -124,12 +124,18 @@ endif
 endif
 KEYS      ?=
 MON_PORT  ?= 6520
-shot: $(PRG) fujinet
-	@tools/check-ports $(WEB_PORT) $(NETIEC_PORT) $(FUJINET) vice
+# It cleans up after itself: a FujiNet-PC it started is stopped at the end (one that was running
+# before keeps running), also when the run fails.
+shot: $(PRG) | build
 	rm -f build/shot.png build/shot.txt build/shot.wav
-	# macOS drops DYLD_* on the way through /usr/bin/python3 (SIP): c64shot.py sets it for VICE itself
+	@was=$$(pgrep -f "$(FUJINET)/[f]ujinet" >/dev/null && echo 1); \
+	$(MAKE) -s fujinet WEB_PORT=$(WEB_PORT) NETIEC_PORT=$(NETIEC_PORT) || exit 1; \
+	tools/check-ports $(WEB_PORT) $(NETIEC_PORT) $(FUJINET) vice || { [ -n "$$was" ] || $(MAKE) -s stop; exit 1; }; \
+	echo "c64shot.py $(MON_PORT) $(FRAMES) ... -autostart $(PRG)"; \
 	BRIDGE_LIBPATH=$(LIBPATH) BRIDGE_DIR=$(BRIDGE) NETIEC_PORT=$(NETIEC_PORT) python3 -I tools/c64shot.py $(MON_PORT) $(FRAMES) '$(KEYS)' \
-	  $(DEV)/build/shot -- $(VICE)/x64sc $(subst vice-run.log,vice-shot.log,$(VICE_ARGS)) $(VICE_UNITS) -autostart $(PRG)
+	  $(DEV)/build/shot -- $(VICE)/x64sc $(subst vice-run.log,vice-shot.log,$(VICE_ARGS)) $(VICE_UNITS) -autostart $(PRG); rc=$$?; \
+	[ -n "$$was" ] || $(MAKE) -s stop; exit $$rc
+# (macOS drops DYLD_* on the way through /usr/bin/python3 (SIP): c64shot.py sets it for VICE itself)
 
 # for an AI agent: tools/c64_ctl.py runs VICE with its binary and text monitors on MCP_PORT/MCP_PORT+1
 # (127.0.0.1) and offers them to tools/c64_mcp.py on build/mcp/ctl.sock (owner-only)
@@ -146,6 +152,7 @@ mcp: $(PRG) fujinet
 stop:
 	@pkill -f "$(DEV)/tools/[r]un-fujinet" || true
 	@pkill -f "$(FUJINET)/[f]ujinet" || true
+	@n=0; while pgrep -f "$(FUJINET)/[f]ujinet" >/dev/null && [ $$n -lt 50 ]; do sleep 0.1; n=$$((n+1)); done
 
 # make check: is the kit ready? Every tool, ROM and system program the targets need: ok, MISSING
 # (with the command that fixes it) or optional; it fails (make exits non-zero) when something required is missing

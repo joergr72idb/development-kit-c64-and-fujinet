@@ -90,7 +90,9 @@ the end `build/shot.png` (the screen) and `build/shot.txt` (the text screen as p
 written. The sound of the whole run goes to `build/shot.wav` (VICE's `wav` sound device; e.g.
 `ffmpeg -i build/shot.wav -lavfi showspectrumpic=s=1200x500 spec.png` shows the notes without
 listening). While a program talks to the FujiNet, the emulation waits for the bus, so the WAV
-can be a few seconds shorter than the run. FujiNet-PC is started as for `make run` and keeps running (`make stop`).
+can be a few seconds shorter than the run. FujiNet-PC is started as for `make run`; `make shot` cleans up
+after itself: a FujiNet-PC it started is stopped at the end (also when the run fails), one that was
+running before keeps running.
 
 `KEYS` (`tools/c64shot.py`): commands separated by `;` - `wait N` (frames), `type TEXT` (through the
 keyboard buffer, as BASIC and cc65's `cgetc` read it; upper case letters come out shifted), `key NAME`

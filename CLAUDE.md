@@ -45,12 +45,14 @@ Toolchain only - real programs live in their own project folders and point `DEV`
 - `make fujinet` runs `tools/check-ports` first (refuses when another program listens on WEB_PORT or
   NETIEC_PORT - FujiNet-PC is the TCP server, VICE's bridge the client); `make run`/`config` also refuse when
   something is already connected to NETIEC_PORT (a second VICE). Like the Atari kit's check (2026-11-15).
-  It also refuses when this kit's own FujiNet-PC already runs on other ports (`make shot` leaves it running,
-  and `make fujinet` keeps a running one: VICE then found nobody on the new port, "no fujinet found",
+  It also refuses when this kit's own FujiNet-PC already runs on other ports (`make fujinet` keeps a running one: VICE then found nobody on the new port, "no fujinet found",
   2026-12-10) - `make stop` first.
   Tested: `make run NETIEC_PORT=1542 WEB_PORT=8003` works; afterwards fnconfig.ini keeps that port until the
   next `make fujinet`.
 - Start/stop FujiNet-PC only via `make fujinet` / `make stop`: they match this kit's instance by its full path.
+  `make stop` waits (up to 5 s) until FujiNet-PC has ended. `make shot` cleans up after itself (2026-12-17): it
+  notes whether FujiNet-PC ran before, starts it via `$(MAKE) fujinet` inside the recipe and calls `make stop`
+  at the end unless it was running before - also when VICE fails (tested: own, kept, failing).
 - macOS SIP strips `DYLD_*` when a program starts via `/usr/bin/python3` (or `/usr/bin/env`, `/bin/sh`): `make shot`
   hands the bridge path to tools/c64shot.py as `BRIDGE_LIBPATH`/`BRIDGE_DIR`, which sets it for VICE. Symptom of a
   missing bridge: "Real Device: Real device access is not available!" in build/shot.vice.log, "no fujinet found".
