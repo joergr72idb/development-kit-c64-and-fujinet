@@ -69,6 +69,9 @@
     "after": null
   },
   "mcp": { "name": "c64", "transport": "stdio", "command": "python3 tools/c64_mcp.py", "started_by": "make mcp" },
+  "web": [
+    { "what": "FujiNet web UI", "url": "http://127.0.0.1:{WEB_PORT}/" }
+  ],
   "ports": {
     "WEB_PORT":    { "default": 8001, "proto": "tcp", "what": "FujiNet-PC web UI (127.0.0.1)" },
     "NETIEC_PORT": { "default": 1541, "proto": "tcp", "what": "NetIEC, VICE bridge <-> FujiNet-PC" },
