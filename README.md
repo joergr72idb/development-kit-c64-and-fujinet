@@ -222,6 +222,15 @@ tune and the temperature in Celle, fetched live over the network - each made wit
   `firmware/fujinet-iec-lolin-d32/` and `tools/flash-fujinet-iec`; parts, wiring and flashing are in
   [docs/hardware.md](docs/hardware.md).
 
+## Disk images: `make disk`
+
+```sh
+make disk PROGRAM=/path/to/game.prg                # -> /path/to/game.d64     # IMAGE=path: somewhere else
+```
+
+One file on a new `.d64`, named after the program (c1541, at most 16 characters): `LOAD"GAME",8,1` on a real drive, an SD2IEC or a FujiNet. A `.d64` as `PROGRAM` is copied. Tested: VICE autostarts `build/hello-c.d64` and runs it.
+The Retro Workbench runs it after every good build when the project file says `"disk": true`.
+
 ## The kit for tools: `retrokit.json`
 
 `retrokit.json` describes this kit for scripts and tools that drive several kits the same way

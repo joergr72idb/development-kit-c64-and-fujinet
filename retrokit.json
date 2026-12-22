@@ -39,8 +39,11 @@
     "run":   "make run PROGRAM={file}",
     "shot":  "make shot PROGRAM={file} SHOT_MS={ms} KEYS={keys}",
     "mcp":   "make mcp PROGRAM={file}",
-    "stop":  "make stop"
+    "stop":  "make stop",
+    "disk":  "make disk PROGRAM={file} IMAGE={image}"
   },
+  "disk": { "format": "d64", "extension": ".d64", "boots": false,
+           "note": "one file named after the program (c1541): LOAD\"NAME\",8,1 or the autostart of an emulator" },
   "shot": {
     "outputs": ["build/shot.png", "build/shot.txt", "build/shot.wav"],
     "shot_ms": { "variable": "SHOT_MS", "becomes": "FRAMES = ms x 50 / 1000" },

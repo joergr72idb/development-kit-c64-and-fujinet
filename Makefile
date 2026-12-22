@@ -8,6 +8,8 @@
 #   make run          FujiNet-PC + VICE with build/hello-c.prg (other program: make run PRG=path)
 #   PROGRAM=path      the same as PRG=path, for run, shot and mcp - the name every kit understands
 #   make config       FujiNet-PC + VICE with FujiNet as drive 8, for CONFIG.PRG
+#   make disk         PRG as a disk image: IMAGE=path (default: beside the program, .d64), one file named
+#                     after the program (LOAD"NAME",8); a .d64 as PROGRAM is copied
 #   make stop         stop this kit's FujiNet-PC
 #   make shot         headless run (no window) of PRG for FRAMES frames (default 600 = 12 s PAL), keys and
 #                     joystick from KEYS (tools/c64shot.py), screen -> build/shot.png, text screen -> build/shot.txt
@@ -53,7 +55,7 @@ VICE_UNITS := $(foreach u,$(UNITS),$(if $(filter 8 9 10 11,$(u)),\
                 -drive$(u)type 0 +drive$(u)truedrive -devicebackend$(u) 2 -trapdevice$(u),\
                 -realdevice$(u)))
 
-.PHONY: all run config fujinet stop clean shot mcp check
+.PHONY: all run config fujinet stop clean shot mcp check disk
 
 all: build/hello-c.prg build/hello-asm.prg build/hello-bas.prg build/demo.prg build/samples.d64
 
@@ -173,3 +175,15 @@ check:
 
 clean:
 	rm -f build/*.prg build/*.d64 build/*.map build/*.lbl build/*.o build/shot.*
+
+# make disk: the program on a .d64 of its own, for a real drive, an SD2IEC or a FujiNet/Meatloaf.
+# The name on the disk: the file name without extension, at most 16 characters (c1541 turns it into
+# PETSCII: LOAD"HELLO-C",8 for build/hello-c.prg).
+IMAGE     ?= $(basename $(PRG)).d64
+DISKNAME  := $(shell n='$(basename $(notdir $(PRG)))'; printf '%.16s' "$$n" | tr A-Z a-z)
+disk:
+	@[ -f '$(PRG)' ] || { echo "make disk: $(PRG) does not exist (PROGRAM=file)"; exit 2; }
+	@mkdir -p '$(dir $(IMAGE))'
+	@if [ '$(suffix $(PRG))' = .d64 ]; then [ '$(abspath $(PRG))' = '$(abspath $(IMAGE))' ] || cp '$(PRG)' '$(IMAGE)'; else \
+	  rm -f '$(IMAGE)' && $(VICE)/c1541 -silent -format '$(DISKNAME),01' d64 '$(IMAGE)' -write '$(PRG)' '$(DISKNAME)' >/dev/null; fi
+	@echo "disk image: $(IMAGE)"
