@@ -9,7 +9,7 @@ SRC="$K/src"; OPT="$K/opt"; LOG="$K/build/logs"
 JOBS="$(nproc)"
 
 # pinned versions (as tested 2026-11-14)
-CC65_REF=master                # cc65 has no recent releases; V2.19 from git
+CC65_REF=eebf54af5             # cc65 has no recent releases: V2.19-3959 from git (2026-11-08), the same in all cc65 kits
 FNLIB_TAG=v5.1.1               # first release with the C64 fixes current firmware needs
 # FujiNet-PC for IEC (NetIEC) is only on master so far (PR #2299, 2026-11-06) - pinned to the tested commit
 FUJINET_REF=8cc29e8b5
