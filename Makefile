@@ -10,6 +10,9 @@
 #   make config       FujiNet-PC + VICE with FujiNet as drive 8, for CONFIG.PRG
 #   make disk         PRG as a disk image: IMAGE=path (default: beside the program, .d64), one file named
 #                     after the program (LOAD"NAME",8); a .d64 as PROGRAM is copied
+#   make new DIR=../my-game   a new C project from template/: my-game/core/ (the program, shared by the
+#                     kits) + my-game/platforms/c64/ (this machine's layer + Makefile); NAME=name for the
+#                     program (default: the folder's name). Another kit's make new adds its machine.
 #   make stop         stop this kit's FujiNet-PC
 #   make shot         headless run (no window) of PRG for FRAMES frames (default 600 = 12 s PAL), keys and
 #                     joystick from KEYS (tools/c64shot.py), screen -> build/shot.png, text screen -> build/shot.txt
@@ -55,7 +58,7 @@ VICE_UNITS := $(foreach u,$(UNITS),$(if $(filter 8 9 10 11,$(u)),\
                 -drive$(u)type 0 +drive$(u)truedrive -devicebackend$(u) 2 -trapdevice$(u),\
                 -realdevice$(u)))
 
-.PHONY: all run config fujinet stop clean shot mcp check disk
+.PHONY: all run config fujinet stop clean shot mcp check disk new
 
 all: build/hello-c.prg build/hello-asm.prg build/hello-bas.prg build/demo.prg build/samples.d64
 
@@ -175,6 +178,25 @@ check:
 
 clean:
 	rm -f build/*.prg build/*.d64 build/*.map build/*.lbl build/*.o build/shot.*
+
+# make new: core/ only where a file is missing (a second kit keeps the project's own program);
+# DIR and NAME only from the command line (WSL sets NAME in the environment: the computer's
+# name; the QL kit has a DIR of its own)
+NEW_MACHINE := c64
+NEW_NAME     = $(shell printf %s '$(if $(filter command line,$(origin NAME)),$(NAME),$(notdir $(abspath $(DIR))))' | tr A-Z a-z | tr -cd a-z0-9)
+new:
+	@[ '$(origin DIR)' = 'command line' ] || { echo 'usage: make new DIR=../my-game [NAME=mygame]'; exit 2; }
+	@[ ! -e '$(DIR)/platforms/$(NEW_MACHINE)' ] || { echo '$(DIR)/platforms/$(NEW_MACHINE) exists already'; exit 1; }
+	@n='$(NEW_NAME)'; n=$${n:-hello}; t='$(DIR)/platforms/$(NEW_MACHINE)'; \
+	mkdir -p '$(DIR)/core' "$$t" || exit 1; \
+	for f in template/core/*; do \
+	    if [ -e '$(DIR)/core/'$${f##*/} ]; then echo "$(DIR)/core/$${f##*/} is there already: kept"; \
+	    else cp "$$f" '$(DIR)/core/' || exit 1; fi; done; \
+	for f in template/platforms/$(NEW_MACHINE)/* template/platforms/$(NEW_MACHINE)/.gitignore; do \
+	    sed "s/@NAME@/$$n/g" "$$f" > "$$t/$${f##*/}" || exit 1; done; \
+	echo "$$t: $$n for the $(NEW_MACHINE) - next: cd $$t && make run"; \
+	case '$(abspath $(DIR))' in '$(abspath ..)'/*) ;; *) \
+	    echo "(the project is not next to this kit: build there with make DEV=$(CURDIR))";; esac
 
 # make disk: the program on a .d64 of its own, for a real drive, an SD2IEC or a FujiNet/Meatloaf.
 # The name on the disk: the file name without extension, at most 16 characters (c1541 turns it into

@@ -1,0 +1,50 @@
+# @NAME@ - Commodore 64 (cc65), made with `make new` of development-kit-c64-and-fujinet.
+#
+#   make           @NAME@.prg: ../../core/*.c together with platform.c
+#   make run       the kit's VICE with the program
+#   make shot      a run without a window in the kit: build/shot.png + build/shot.txt
+#                  (SHOT_MS=8000, KEYS='wait 6000ms; type AB; key RETURN')
+#   make disk      @NAME@.d64 for a real C64 (the kit's make disk)
+#   make program   prints the program's path (for tools)
+#   make clean
+#
+# The kit is looked for in ../../devkits/ and next to the project folder; or make DEV=/path/to/kit.
+
+KIT     := development-kit-c64-and-fujinet
+NAME    := @NAME@
+TOP     := $(abspath ../..)
+DEV     ?= $(firstword $(wildcard $(TOP)/devkits/$(KIT) $(abspath $(TOP)/../$(KIT))))
+ifeq ($(DEV),)
+$(error the C64 kit $(KIT) is neither in $(TOP)/devkits/ nor next to $(TOP): make DEV=/path/to/kit)
+endif
+CL65    := $(DEV)/opt/cc65/bin/cl65
+export CC65_HOME := $(DEV)/opt/cc65/share/cc65
+SHOT_MS ?= 8000
+KEYS    ?=
+
+CORE    := $(wildcard ../../core/*.c)
+HDRS    := $(wildcard ../../core/*.h) platform.h
+PROG    := $(NAME).prg
+
+.PHONY: all run shot disk program clean
+all: $(PROG)
+
+$(PROG): $(CORE) platform.c $(HDRS)
+	mkdir -p build
+	$(CL65) -t c64 -O -I . -I ../../core -m build/$(NAME).map -o $@ $(CORE) platform.c
+
+run: $(PROG)
+	$(MAKE) -C $(DEV) run PROGRAM=$(CURDIR)/$(PROG)
+
+shot: $(PROG)
+	$(MAKE) -C $(DEV) shot PROGRAM=$(CURDIR)/$(PROG) SHOT_MS=$(SHOT_MS) KEYS='$(KEYS)'
+	mkdir -p build && cp $(DEV)/build/shot.png $(DEV)/build/shot.txt build/
+
+disk: $(PROG)
+	$(MAKE) -C $(DEV) disk PROGRAM=$(CURDIR)/$(PROG) IMAGE=$(CURDIR)/$(NAME).d64
+
+program:
+	@echo $(CURDIR)/$(PROG)
+
+clean:
+	rm -rf build $(PROG) $(NAME).d64 *.o ../../core/*.o
