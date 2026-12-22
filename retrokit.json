@@ -26,6 +26,13 @@
     "formats": ["prg", "d64"],
     "give_as": { "variable": "PROGRAM", "value": "{file}", "old_variable": "PRG" }
   },
+  "memory": {
+    "read": "cc65-map",
+    "areas": [
+      { "name": "RAM", "start": "0x0801", "end": "0xD000",
+        "note": "BASIC start $0801 up to I/O and the character ROM at $D000 (C64 Programmer's Reference Guide p.127); cc65's runtime banks the BASIC ROM out, so $A000-$CFFF is RAM; the end includes cc65's C stack" }
+    ]
+  },
   "commands": {
     "check": "make check",
     "build": "make",
