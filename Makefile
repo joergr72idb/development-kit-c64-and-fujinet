@@ -13,7 +13,9 @@
 #   make new DIR=../my-game   a new C project from template/: my-game/core/ (the program, shared by the
 #                     kits) + my-game/platforms/c64/ (this machine's layer + Makefile); NAME=name for the
 #                     program (default: the folder's name). Another kit's make new adds its machine.
-#   make stop         stop this kit's FujiNet-PC
+#   make stop         stop this kit's VICE (make run, make mcp) and FujiNet-PC
+#   make ports        can make shot start? fails when another program holds its ports (FujiNet-PC's
+#                     web and NetIEC ports, a second VICE on this kit's FujiNet-PC, the VICE monitor)
 #   make shot         headless run (no window) of PRG for FRAMES frames (default 600 = 12 s PAL), keys and
 #                     joystick from KEYS (tools/c64shot.py), screen -> build/shot.png, text screen -> build/shot.txt
 #                     sound -> build/shot.wav
@@ -58,7 +60,7 @@ VICE_UNITS := $(foreach u,$(UNITS),$(if $(filter 8 9 10 11,$(u)),\
                 -drive$(u)type 0 +drive$(u)truedrive -devicebackend$(u) 2 -trapdevice$(u),\
                 -realdevice$(u)))
 
-.PHONY: all run config fujinet stop clean shot mcp check disk new
+.PHONY: all run config fujinet stop ports clean shot mcp check disk new
 
 all: build/hello-c.prg build/hello-asm.prg build/hello-bas.prg build/demo.prg build/samples.d64
 
@@ -154,7 +156,14 @@ mcp: $(PRG) fujinet
 
 # only this kit's instance (matched by its path), never other projects' FujiNet-PC
 # ([f]ujinet: the regex still matches the process, but not the recipe shell, whose command line holds the pattern)
+# make ports: what make shot checks before VICE starts (tools/check-ports, with this kit's own
+# FujiNet-PC allowed and a VICE already connected to it refused), and the binary monitor port
+ports:
+	@rc=0; tools/check-ports $(WEB_PORT) $(NETIEC_PORT) $(FUJINET) vice || rc=1; \
+	python3 -I tools/portcheck.py 'tcp:$(MON_PORT):VICE binary monitor of make shot' || rc=1; exit $$rc
+
 stop:
+	@pkill -f "^$(VICE)/[x]64sc " && echo "stopped this kit's VICE" || true
 	@pkill -f "$(DEV)/tools/[r]un-fujinet" || true
 	@pkill -f "$(FUJINET)/[f]ujinet" || true
 	@n=0; while pgrep -f "$(FUJINET)/[f]ujinet" >/dev/null && [ $$n -lt 50 ]; do sleep 0.1; n=$$((n+1)); done

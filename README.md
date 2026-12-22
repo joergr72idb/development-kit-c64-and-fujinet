@@ -70,7 +70,7 @@ make run                       # FujiNet-PC + VICE with the C sample
 make run PRG=build/hello-bas.prg
 make run UNITS="8 16 29 30"    # also drive 8 from FujiNet-PC (Meatloaf drive) instead of VICE's own
 make config                    # VICE with FujiNet as drive 8, for FujiNet's CONFIG: LOAD"CONFIG.PRG",8
-make stop                      # stops this kit's FujiNet-PC
+make stop                      # stops this kit's VICE (run, mcp) and FujiNet-PC
 make shot                      # headless run, no window: build/shot.png + build/shot.txt + build/shot.wav
 make shot PRG=my.prg FRAMES=900 KEYS='wait 350; type hello; key RETURN; joy up+fire 20'
 make mcp                       # FujiNet-PC + VICE for an AI agent (see "Debugging with an AI agent")

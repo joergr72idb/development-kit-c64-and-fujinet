@@ -41,6 +41,7 @@
     "mcp":   "make mcp PROGRAM={file}",
     "stop":  "make stop",
     "disk":  "make disk PROGRAM={file} IMAGE={image}",
+    "ports": "make ports",
     "new":   "make new DIR={dir} NAME={name}"
   },
   "template": { "core": "template/core", "machine": "template/platforms/c64", "creates": "platforms/c64",
