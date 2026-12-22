@@ -16,6 +16,15 @@
     "library": { "include": "opt/fujinet-lib", "lib": "opt/fujinet-lib/fujinet-c64-*.lib" }
   },
   "emulator": "VICE x64sc (dillera/vice-fn)",
+  "vendor": "Commodore",
+  "credits": [
+    {"name": "cc65", "by": "the cc65 team", "role": "the C compiler and ca65 assembler", "url": "https://github.com/cc65/cc65"},
+    {"name": "fujinet-lib", "by": "the FujiNet developers", "role": "the C library for the FujiNet", "url": "https://github.com/FujiNetWIFI/fujinet-lib"},
+    {"name": "vice-fn", "by": "Andy Diller", "role": "the FujiNet fork of VICE with the NetIEC bridge", "url": "https://github.com/dillera/vice-fn"},
+    {"name": "VICE", "by": "the VICE team", "role": "the emulator, c1541 and petcat", "url": "https://vice-emu.sourceforge.io/"},
+    {"name": "FujiNet firmware", "by": "the FujiNet developers", "role": "built as FujiNet-PC", "url": "https://github.com/FujiNetWIFI/fujinet-firmware"},
+    {"name": "Meatloaf", "by": "the Meatloaf developers", "role": "the drive code inside FujiNet-PC", "url": "https://github.com/idolpx/meatloaf"}
+  ],
   "roms": [],
   "setup": {
     "linux": "tools/setup-linux.sh",
