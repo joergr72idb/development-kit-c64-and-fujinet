@@ -22,6 +22,8 @@ static char *ascii2pet(char *s)
 
 int main(void)
 {
+    clrscr();                           /* the screen holds only what the program prints: the
+                                           shot's text screen does not depend on the boot lines */
     printf("hello from cc65 + fujinet-lib!\n\n");
     if (fuji_get_adapter_config(&ac)) {
         printf("fujinet %s\n", ascii2pet(ac.fn_version));
