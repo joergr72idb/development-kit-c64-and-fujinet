@@ -3,6 +3,14 @@
 #   tools/setup-macos.sh            build everything that is missing
 #   tools/setup-macos.sh vice ...   (re)build only the named parts: cc65 fujinet-lib fujinet-pc vice
 set -e
+# not as root (or with sudo): everything made here would belong to root, and every later run as
+# your own user fails with "Permission denied". RETRO_ALLOW_ROOT=1: a container with only root.
+if [ "$(id -u)" = 0 ] && [ "${RETRO_ALLOW_ROOT:-}" != 1 ]; then
+    echo "Please run this as your normal user, not as root or with sudo: files made as root block" >&2
+    echo "every later run. Only the sudo lines this script prints (packages) need sudo." >&2
+    echo "(A container that only has root: RETRO_ALLOW_ROOT=1.)" >&2
+    exit 1
+fi
 
 K="$(cd "$(dirname "$0")/.." && pwd)"
 SRC="$K/src"; OPT="$K/opt"; LOG="$K/build/logs"
