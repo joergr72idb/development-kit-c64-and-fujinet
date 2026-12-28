@@ -244,14 +244,17 @@ writes a small C project that builds, runs and shoots at once:
 - `my-game/core/` - the program (`main.c`: says hello, counts keys until RETURN) and
   `retro_platform.h`, the calls it may use: `rp_init`, `rp_clear`, `rp_print`, `rp_text`
   (text at a fixed place), `rp_clock` (a clock, `RP_HZ` counts a second), `rp_key`, `rp_wait_key`,
-  `rp_stick` and `rp_fire` (joystick: control port 2), `rp_exit`.
+  `rp_stick` and `rp_fire` (joystick: control port 2), `rp_exit`,
+  and for games `rp_colour` (six colours), `rp_shape` (own characters) and `rp_tone` (sound).
+  Here: sound: the SID.
   The rules for portable C on all the kits' compilers are in that file.
 - `my-game/platforms/c64/` - this machine's layer (`platform.c`, `platform.h`) and a `Makefile` with
   `make`, `make run`, `make shot`, `make disk`, `make clean` and `make program` (prints the program's path).
 
 `core/` is the same in every kit with `make new`. Run `make new DIR=../my-game` in another kit (e.g.
 `development-kit-cpc-and-m4`) and `platforms/cpc/` joins the project around the same core; files
-already in `core/` are kept. The project's Makefiles find the kit in `my-game/devkits/` or next to
+already in `core/` are kept (only a `retro_platform.h` from an older kit that you did not change is
+brought up to date, because the new machine needs its new calls). The project's Makefiles find the kit in `my-game/devkits/` or next to
 the project folder; from anywhere else: `make DEV=/path/to/this/kit`.
 
 The C64 layer switches to the upper/lower case character set (cc65 stores literals in PETSCII), and

@@ -31,7 +31,7 @@ all: $(PROG)
 
 $(PROG): $(CORE) platform.c $(HDRS)
 	mkdir -p build
-	$(CL65) -t c64 -O -I . -I ../../core -g -m build/$(NAME).map -Ln build/$(NAME).lbl -o $@ $(CORE) platform.c
+	$(CL65) -t c64 -O -Wl -D,__HIMEM__=0xCC00 -I . -I ../../core -g -m build/$(NAME).map -Ln build/$(NAME).lbl -o $@ $(CORE) platform.c
 
 run: $(PROG)
 	$(MAKE) -C $(DEV) run PROGRAM=$(CURDIR)/$(PROG)

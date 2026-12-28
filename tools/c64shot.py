@@ -169,8 +169,18 @@ class Monitor:
     def resume(self):
         self.cmd(0xAA)
 
-    def mem(self, start, end):
-        return self.cmd(0x01, struct.pack("<BHHBH", 0, start, end, 0, 0))
+    def mem(self, start, end, bank=0):
+        return self.cmd(0x01, struct.pack("<BHHBH", 0, start, end, 0, bank))
+
+    def ram_bank(self):
+        """the number of the bank "ram": the RAM also where the CPU sees the ROMs or the I/O chips"""
+        d = self.cmd(0x82)
+        o = 2
+        for _ in range(struct.unpack_from("<H", d)[0]):
+            if d[o + 4:o + 4 + d[o + 3]] == b"ram":
+                return struct.unpack_from("<H", d, o + 1)[0]
+            o += 1 + d[o]
+        return 0
 
 
 # ---- output ---------------------------------------------------------------------------------------
@@ -208,8 +218,9 @@ def text_screen(mon, path):
     import c64text
     d018, dd00 = mon.mem(0xD018, 0xD018)[2], mon.mem(0xDD00, 0xDD00)[2]
     base, charset, rom, lower = c64text.vic_charset(d018, dd00)
-    scr = mon.mem(base, base + 999)[2:]
-    chars = None if rom else c64text.own_set_chars(mon.mem(charset, charset + 0x7FF)[2:])
+    ram = mon.ram_bank()
+    scr = mon.mem(base, base + 999, ram)[2:]
+    chars = None if rom else c64text.own_set_chars(mon.mem(charset, charset + 0x7FF, ram)[2:])
     with open(path, "w") as f:
         f.write("\n".join(c64text.lines(scr, lower, chars)) + "\n")
 

@@ -92,6 +92,10 @@ Toolchain only - real programs live in their own project folders and point `DEV`
 - `retrokit.json` (2026-12-17) describes the kit for tools that drive several kits (format 0.1, see README):
   keep it in step when targets, variables, ports, outputs, key commands or the MCP server change.
 - `make new` (2026-12-22): `template/core/` is a copy of the Retro Workbench's `template/core/` (its `tools/sync-template.sh` writes it, its unit test checks it): change it there, not here. `template/platforms/*/` is this kit's own. Its Makefile links with `-g -Ln build/NAME.lbl` (2026-12-28): the workbench's inspector takes its names from there; the program itself is byte-identical with and without.
+- `make new` layer, colours/own characters/sound (2026-12-28, from the example game Solder Bugs): `rp_colour`,
+  `rp_shape`, `rp_tone`. Test: the workbench's `platform/test/show.c` (and `layer.c`) as core/main.c. Screen $CC00, characters $E800 (RAM under
+  the KERNAL, VIC bank 3), linked with `__HIMEM__=0xCC00`; so c64shot.py reads both from the monitor's bank "ram".
+  Letters from rp_key are PETSCII ('A' = 193), as cc65 writes them.
 
 ## Reference library (local, never in git)
 
