@@ -257,6 +257,10 @@ the project folder; from anywhere else: `make DEV=/path/to/this/kit`.
 The C64 layer switches to the upper/lower case character set (cc65 stores literals in PETSCII), and
 scrolls by hand: cc65's console wraps to the top line instead.
 
+`make` also writes ld65's label file, `platforms/c64/build/NAME.lbl`: every function and global
+variable of the program with its address, static ones too. The Retro Workbench's inspector reads it
+(code view, watch list); for an agent on `make mcp`: `load_labels` with that file.
+
 ## Disk images: `make disk`
 
 ```sh
