@@ -84,3 +84,46 @@ unsigned char rp_wait_key(void)
 {
     return key_code(cgetc());           /* the C64 joystick does not type keys */
 }
+
+void rp_text(unsigned char row, unsigned char col, const char *s, unsigned char width)
+{
+    unsigned char x = wherex(), y = wherey();
+
+    if (row < RP_ROWS) {
+        gotoxy(col, row);
+        for (; width && col < RP_COLS; --width, ++col)
+            cputc(*s ? *s++ : ' ');     /* after the last cell cc65's cursor wraps, nothing scrolls */
+        gotoxy(x, y);
+    }
+}
+
+/* the KERNAL's jiffy clock at $A0-$A2: the low two bytes */
+unsigned int rp_clock(void)
+{
+    unsigned char hi, lo;
+
+    do {                                /* the interrupt may count between the two reads */
+        hi = *(volatile unsigned char *)0xA1;
+        lo = *(volatile unsigned char *)0xA2;
+    } while (hi != *(volatile unsigned char *)0xA1);
+    return ((unsigned int)hi << 8) | lo;
+}
+
+/* joystick in port 2: CIA 1 port A, 0 = pressed (port 1 would read as keys) */
+#define PORT2  (*(volatile unsigned char *)0xDC00)
+
+unsigned char rp_stick(void)
+{
+    unsigned char j = ~PORT2;
+
+    if (j & 1) return RP_KEY_UP;
+    if (j & 2) return RP_KEY_DOWN;
+    if (j & 4) return RP_KEY_LEFT;
+    if (j & 8) return RP_KEY_RIGHT;
+    return 0;
+}
+
+unsigned char rp_fire(void)
+{
+    return !(PORT2 & 0x10);
+}
