@@ -21,6 +21,9 @@ import sys
 import time
 import zlib
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python3 -I leaves our folder out
+import c64_chips
+
 KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR = os.path.join(KIT, "build", "mcp")
 SOCK = os.path.join(DIR, "ctl.sock")
@@ -309,6 +312,31 @@ class Session:
         out = self.report(st)
         out.pop("state")
         return json.dumps(out, indent=1)
+
+    def t_set_register(self, name, value):
+        n = str(name).upper()
+        if n not in REGISTERS:
+            raise Error(f"registers: {', '.join(REGISTERS)}")
+        if self.ctl(op="status")["state"] != "stopped":
+            raise Error("the C64 is running: pause first (or set a breakpoint)")
+        v = self.addr(value)
+        flag = FLAGS.get(n)
+        if v > (1 if flag else 0xFFFF if n == "PC" else 0xFF):
+            raise Error(f"{n}: 0 or 1" if flag else f"{n} has 8 bits")
+        r = self.registers()
+        if flag:
+            n, v = "FL", r["FL"] | flag if v else r["FL"] & ~flag
+        rid = [i for i, k in self.regnames.items() if k == n][0]
+        self.bin((0x32, struct.pack("<BHBBH", 0, 1, 3, rid, v)))
+        return self.t_registers()
+
+    def t_chips(self):
+        st = self.ctl(op="status")["state"]
+        d, s, c1, c2 = (self.read(a, n, "io") for a, n in ((0xD000, 0x2F), (0xD400, 0x20), (0xDC00, 16), (0xDD00, 16)))
+        p = c64_chips.screen_address(d, c2) + 0x3F8
+        dumps = [self.text(f"io {a}") for a in ("d000", "dc00", "dd00")]
+        return json.dumps({"state": st, "chips": c64_chips.describe(d, s, c1, c2, (p, self.read(p, 8, "ram")), dumps, self.registers())},
+                          indent=1)
 
     # ---- memory ----------------------------------------------------------------------------------
 
@@ -665,6 +693,8 @@ class Session:
         return "VICE is closing"
 
 
+FLAGS = {"N": 0x80, "V": 0x40, "D": 8, "I": 4, "Z": 2, "C": 1}
+REGISTERS = ["PC", "A", "X", "Y", "SP"] + list(FLAGS)
 ADDR = {"type": "string", "description": "$0801, 0x0801, 0801h, #2049 or a label (main)"}
 BANK = {"type": "string", "description": "cpu (default: what the CPU sees), ram, rom, io, cart"}
 TOOLS = [
@@ -687,6 +717,11 @@ TOOLS = [
     ("run_frames", "Let the C64 run about N frames (50 = 1 s PAL; VICE runs at real speed).",
      {"frames": {"type": "integer"}}),
     ("registers", "PC A X Y SP flags, raster line, $01 and the next instruction.", {}),
+    ("set_register", "Set a register or a flag (0 or 1) while stopped. With PC the program goes on somewhere else, e.g. behind "
+     "an instruction to leave it out once; the stack stays as it is.",
+     {"name": {"type": "string", "enum": REGISTERS}, "value": ADDR}, ["name", "value"]),
+    ("chips", "What is in the VIC-II, the SID, the CIAs and the processor port, with its meaning (JSON). The SID, the raster "
+     "interrupt's line, the CIAs' interrupt masks and the timers' start values cannot be read back through read_memory.", {}),
     ("read_memory", "A hex dump.", {"addr": ADDR, "length": {"type": "integer", "description": "bytes (64)"},
                                     "bank": BANK}, ["addr"]),
     ("write_memory", "Write bytes.", {"addr": ADDR, "data": {"type": "string", "description": "hex, e.g. 'a9 00'"},

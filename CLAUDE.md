@@ -89,6 +89,10 @@ Toolchain only - real programs live in their own project folders and point `DEV`
   (without it: `~/.cache/vice/autostart-C64SC.d64`, from 2026-11-16 to 2026-12-09).
 - tools/c64_ctl.py starts VICE in its own session: it must end VICE itself. Ctrl-C, SIGTERM and SIGHUP (terminal
   closed, an IDE stopping the task) all go through its `finally` (2026-12-17; before, SIGTERM/SIGHUP left VICE running).
+- `chips`, `set_register` (2026-12-30): tools/c64_chips.py describes the bytes of bank "io" (peeks, no side effects; the SID gives the last value written). The raster
+  interrupt's line, the CIAs' masks and the timers' start values come from the text of `io d000/dc00/dd00`. A value in two registers has `address` and `last`: the
+  workbench watches both. While it runs, VICE stops at line 0, so RASTER is always 0 then. VICE is unchanged: nothing to build. Test: the workbench's
+  `RWB_INSPECT=chips_c64 tools/itest.sh`.
 - A `step` over/out that a breakpoint cuts short stays pending in VICE and stops a later continue: `t_continue` then does one plain step first
   (`self.unfinished`, 2026-12-29).
 - `retrokit.json` (2026-12-17) describes the kit for tools that drive several kits (format 0.1, see README):
