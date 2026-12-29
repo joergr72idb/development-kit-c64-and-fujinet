@@ -22,8 +22,14 @@ export CC65_HOME := $(DEV)/opt/cc65/share/cc65
 SHOT_MS ?= 8000
 KEYS    ?=
 
+# the network, when a C file in core/ includes rp_net.h
+include ../../core/rp_net.mk
+ifneq ($(NETWORK),)
+NETINC  := -DRP_NET -I $(DEV)/opt/fujinet-lib
+NETLIB  := $(wildcard $(DEV)/opt/fujinet-lib/fujinet-c64-*.lib)
+endif
 CORE    := $(wildcard ../../core/*.c)
-HDRS    := $(wildcard ../../core/*.h) platform.h
+HDRS    := $(wildcard ../../core/*.h) platform.h build/network
 PROG    := $(NAME).prg
 
 .PHONY: all run shot disk program clean
@@ -31,7 +37,7 @@ all: $(PROG)
 
 $(PROG): $(CORE) platform.c $(HDRS)
 	mkdir -p build
-	$(CL65) -t c64 -O -Wl -D,__HIMEM__=0xCC00 -I . -I ../../core -g -m build/$(NAME).map -Ln build/$(NAME).lbl -o $@ $(CORE) platform.c
+	$(CL65) -t c64 -O -Wl -D,__HIMEM__=0xCC00 -I . -I ../../core $(NETINC) -g -m build/$(NAME).map -Ln build/$(NAME).lbl -o $@ $(CORE) platform.c $(NETLIB)
 
 run: $(PROG)
 	$(MAKE) -C $(DEV) run PROGRAM=$(CURDIR)/$(PROG)

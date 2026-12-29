@@ -97,6 +97,8 @@ Toolchain only - real programs live in their own project folders and point `DEV`
   the KERNAL, VIC bank 3), linked with `__HIMEM__=0xCC00`; so c64shot.py reads both from the monitor's bank "ram".
   Letters from rp_key are PETSCII ('A' = 193), as cc65 writes them.
 
+- `make new` network (2026-12-29): `core/rp_net.h/.c/.mk`; `rp_net.mk` sets NETWORK when a core file includes rp_net.h and rewrites `build/network` when that changes. Test: the workbench's `platform/test/net.c` as core/main.c with `net_server.py`.
+
 ## Reference library (local, never in git)
 
 - Before stating registers, addresses, timings or ROM/BIOS/OS calls, search the private reference
