@@ -99,7 +99,7 @@ and tools that drive several kits). Here it becomes frames from the start: 50 pe
 starting point, and `KEYS` keep their own syntax and units.
 
 `make shot` is for checking a program without watching it (scripts, AI assistants): VICE runs
-without a window for `FRAMES` frames (default 600 = 12 s PAL, timed by the clock), gets the keys and
+without a window for `FRAMES` frames (default 600 = 12 s PAL, counted by the emulated C64: loading is at most 5 s of it, however busy the computer is), gets the keys and
 joystick moves in `KEYS` through its binary monitor (127.0.0.1:`MON_PORT`, default 6520), and at
 the end `build/shot.png` (the screen) and `build/shot.txt` (the text screen as plain text) are
 written. The sound of the whole run goes to `build/shot.wav` (VICE's `wav` sound device; e.g.

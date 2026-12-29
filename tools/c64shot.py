@@ -7,7 +7,7 @@ sound of the whole run is recorded to OUT_PREFIX.wav.
     c64shot.py PORT FRAMES 'SCRIPT' OUT_PREFIX -- x64sc-command...
 
 SCRIPT: commands separated by ';', one after another from the start (PAL: 50 frames = 1 s; timed
-by the clock, as VICE runs at real speed):
+by the emulated machine, see Clock):
     wait N               nothing for N frames (wait Nms: N milliseconds)
     type TEXT            typed through the keyboard buffer (as the KERNAL reads it: BASIC, cc65's
                          cgetc); upper case letters come out shifted; \\n is RETURN
@@ -225,6 +225,47 @@ def text_screen(mon, path):
         f.write("\n".join(c64text.lines(scr, lower, chars)) + "\n")
 
 
+class Clock:
+    """The run's time in seconds, by the emulated machine: a busy computer makes the run longer, never the
+    program's time shorter. VICE loads the program in warp mode and records no sound meanwhile; then the WAV
+    file grows with the emulated time. So: the computer's clock while it loads, at most LOADING seconds (a
+    small program needs about 5), then the sound recorded since. No sound at all: the computer's clock."""
+    LOADING, PATIENCE = 5.0, 90.0
+
+    def __init__(self, wav):
+        self.wav, self.t0, self.loaded, self.wall = wav, time.time(), None, False
+
+    def recorded(self):
+        try:
+            with open(self.wav, "rb") as f:
+                head = f.read(44)
+            size = os.path.getsize(self.wav) - 44
+        except OSError:
+            return 0.0
+        rate = struct.unpack_from("<I", head, 28)[0] if len(head) == 44 else 0     # bytes a second
+        return size / rate if rate and size > 0 else 0.0
+
+    def now(self):
+        since = time.time() - self.t0
+        if self.wall:
+            return since
+        rec = self.recorded()
+        if self.loaded is None:
+            if rec > 0:
+                self.loaded = min(max(0.0, since - rec), self.LOADING)
+            elif since > self.PATIENCE:
+                self.wall = True
+                return since
+            else:
+                return min(since, self.LOADING)
+        return self.loaded + rec
+
+    def until(self, seconds):
+        # past LOADING the time stands still until the program is loaded
+        while self.now() < seconds:
+            time.sleep(0.02)
+
+
 # ---- main -----------------------------------------------------------------------------------------
 def main():
     if "--" not in sys.argv or sys.argv.index("--") != 5:
@@ -253,9 +294,9 @@ def main():
     try:
         mon = Monitor(port)
         mon.resume()
-        t0 = time.time()
+        clock = Clock(outp + ".wav")
         for frame, action, args in events:
-            time.sleep(max(0, t0 + frame / FPS - time.time()))
+            clock.until(frame / FPS)
             if action == "feed":
                 mon.cmd(0x72, bytes([len(args)]) + args)
             elif action == "matrix":
@@ -266,7 +307,7 @@ def main():
                 p, value, n = args
                 mon.cmd(0xA3, struct.pack("<BHH", p, value, n))
             mon.resume()
-        time.sleep(max(0, t0 + frames / FPS - time.time()))
+        clock.until(frames / FPS)
         mon.cmd(0x81)                                     # stops the machine for the reads
         screenshot(mon, outp + ".png")
         text_screen(mon, outp + ".txt")

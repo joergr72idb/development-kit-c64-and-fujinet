@@ -16,7 +16,7 @@ Toolchain only - real programs live in their own project folders and point `DEV`
 - Check a program headless: `make shot [PRG=] [FRAMES=] [KEYS=]`, then read `build/shot.txt` / `build/shot.png`
   (tools/c64shot.py: x64sc with SDL dummy video, the wav sound device and `-binarymonitor` on MON_PORT 6520; keyboard feed 0x72,
   keymatrix 0x74, joystick 0xa3 - VICE holds them N frames itself; display 0x84 + palette 0x91; text screen found via
-  $D018/$DD00). Timing is wall clock at 50 fps (VICE runs at real speed). Tested 2026-11-15: hello-c, text, F1, cursor,
+  $D018/$DD00). Timing (2026-12-29): c64shot.py Clock = at most 5 s for loading (VICE: warp, no sound) + the length of the WAV recorded since; before, wall clock: on a busy computer the shot came while the C64 still loaded. Tested 2026-11-15: hello-c, text, F1, cursor,
   matrix key, both joysticks + fire. RESTORE (2026-11-16): NMI arrives (test program with its own $0318 vector
   counted 3 of 3), `press RUNSTOP+RESTORE` gives the warm start - in a `+` combination the keys go down 2 frames
   apart (RUN/STOP first: the KERNAL sees it only at its next keyboard scan) and come up together.

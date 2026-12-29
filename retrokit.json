@@ -63,7 +63,7 @@
     "outputs": ["build/shot.png", "build/shot.txt", "build/shot.wav"],
     "shot_ms": { "variable": "SHOT_MS", "becomes": "FRAMES = ms x 50 / 1000" },
     "fps": 50,
-    "frames_mean": "wall clock from the start (VICE runs at real speed)",
+    "frames_mean": "from the start: loading counts as at most 5 s (VICE loads in warp mode), then the program's emulated time, also on a busy computer",
     "keys": ["wait N", "type TEXT", "key NAME", "press NAME[+NAME] [N]", "joy DIR [N]", "joy1 DIR [N]"],
     "key_core": {"wait": "wait Nms", "bare_wait": "frames", "joy": "joystick port 2 (joy1 = port 1); ESC = RUN/STOP"},
     "needs": [],
