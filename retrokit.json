@@ -54,7 +54,7 @@
     "ports": "make ports",
     "new":   "make new DIR={dir} NAME={name}"
   },
-  "template": { "core": "template/core", "machine": "template/platforms/c64", "creates": "platforms/c64",
+  "template": { "shot_ms": 15000, "core": "template/core", "machine": "template/platforms/c64", "creates": "platforms/c64",
                "program": "make -s program",
                "note": "make new writes DIR/core/ (only missing files: the program, shared by all kits) and DIR/platforms/c64/ (machine layer + Makefile: make, run, shot, disk, program); in DIR/platforms/c64, make -s program prints the program's path" },
   "disk": { "format": "d64", "extension": ".d64", "boots": false,
