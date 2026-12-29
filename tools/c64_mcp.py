@@ -118,6 +118,7 @@ class Session:
         self.label_file = None
         self.bps = []                       # {"id", "cps": [VICE checkpoint numbers], "what"}
         self.next_id = 1
+        self.unfinished = False             # a step over/out that a breakpoint cut short: VICE goes on waiting for its end
         self.regnames = None                # register id -> name
         self.banks = None                   # bank name -> number
 
@@ -582,6 +583,11 @@ class Session:
         st = self.ctl(op="status")
         if st["state"] != "stopped":
             return json.dumps({"state": "running", "note": "it was running already"})
+        if self.unfinished:         # else VICE stops once more where that step would have ended: one plain step replaces it
+            self.unfinished = False
+            st = self.ctl(op="resume", type=0x71, body=struct.pack("<BH", False, 1).hex(), wait=5)
+            if st["state"] != "stopped" or st.get("checkpoint") is not None:
+                return json.dumps(self.report(st))
         return json.dumps(self.report(self.ctl(op="resume", type=0xAA, wait=0.3)))
 
     def t_pause(self):
@@ -601,6 +607,7 @@ class Session:
                     break
         else:
             st = self.ctl(op="resume", type=0x71, body=struct.pack("<BH", mode == "over", n).hex(), wait=5)
+        self.unfinished = mode != "into" and (st["state"] != "stopped" or st.get("checkpoint") is not None)
         return json.dumps(self.report(st), indent=1)
 
     def t_history(self, count=32):

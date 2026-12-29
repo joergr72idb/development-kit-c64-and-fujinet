@@ -89,6 +89,8 @@ Toolchain only - real programs live in their own project folders and point `DEV`
   (without it: `~/.cache/vice/autostart-C64SC.d64`, from 2026-11-16 to 2026-12-09).
 - tools/c64_ctl.py starts VICE in its own session: it must end VICE itself. Ctrl-C, SIGTERM and SIGHUP (terminal
   closed, an IDE stopping the task) all go through its `finally` (2026-12-17; before, SIGTERM/SIGHUP left VICE running).
+- A `step` over/out that a breakpoint cuts short stays pending in VICE and stops a later continue: `t_continue` then does one plain step first
+  (`self.unfinished`, 2026-12-29).
 - `retrokit.json` (2026-12-17) describes the kit for tools that drive several kits (format 0.1, see README):
   keep it in step when targets, variables, ports, outputs, key commands or the MCP server change.
 - `make new` (2026-12-22): `template/core/` is a copy of the Retro Workbench's `template/core/` (its `tools/sync-template.sh` writes it, its unit test checks it): change it there, not here. `template/platforms/*/` is this kit's own. Its Makefile links with `-g -Ln build/NAME.lbl` (2026-12-28): the workbench's inspector takes its names from there; the program itself is byte-identical with and without.
