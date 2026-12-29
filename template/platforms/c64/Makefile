@@ -37,7 +37,9 @@ all: $(PROG)
 
 $(PROG): $(CORE) platform.c $(HDRS)
 	mkdir -p build
-	$(CL65) -t c64 -O -Wl -D,__HIMEM__=0xCC00 -I . -I ../../core $(NETINC) -g -m build/$(NAME).map -Ln build/$(NAME).lbl -o $@ $(CORE) platform.c $(NETLIB)
+	$(CL65) -t c64 -O -Wl -D,__HIMEM__=0xCC00 -I . -I ../../core $(NETINC) -g -m build/$(NAME).map -Ln build/$(NAME).lbl -Wl --dbgfile,build/$(NAME).dbg -o $@ $(CORE) platform.c $(NETLIB)
+	# which C line is where, for the Retro Workbench's inspector; the program is the same without it
+	@python3 -I $(DEV)/tools/clines.py cc65 build/$(NAME).lines build/$(NAME).dbg || true
 
 run: $(PROG)
 	$(MAKE) -C $(DEV) run PROGRAM=$(CURDIR)/$(PROG)
