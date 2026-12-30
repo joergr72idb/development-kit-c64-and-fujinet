@@ -93,6 +93,10 @@ Toolchain only - real programs live in their own project folders and point `DEV`
   interrupt's line, the CIAs' masks and the timers' start values come from the text of `io d000/dc00/dd00`. A value in two registers has `address` and `last`: the
   workbench watches both. While it runs, VICE stops at line 0, so RASTER is always 0 then. VICE is unchanged: nothing to build. Test: the workbench's
   `RWB_INSPECT=chips_c64 tools/itest.sh`.
+- `freeze`, `restore` (2026-12-30): the binary monitor's dump/undump (0x41/0x42) with a short name in build/mcp, then moved; `whole_state` walks the
+  snapshot's modules first, because VICE stops in the middle of a bad file. A pause within milliseconds of a restore stands at the frozen instruction, and the
+  first step then does nothing; after that all is normal. A stop at a watch says `watch`: "... by the instruction at $xxxx" (last entry of `chis`): VICE
+  stops behind it. Test: the workbench's `RWB_INSPECT=investigate_c64` and `freeze_c64 tools/itest.sh`.
 - A `step` over/out that a breakpoint cuts short stays pending in VICE and stops a later continue: `t_continue` then does one plain step first
   (`self.unfinished`, 2026-12-29).
 - `retrokit.json` (2026-12-17) describes the kit for tools that drive several kits (format 0.1, see README):

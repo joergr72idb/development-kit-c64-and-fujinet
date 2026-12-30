@@ -175,6 +175,7 @@ asks once whether to use it). `make mcp` has to be running before the agent uses
 | `registers`, `read_memory`, `write_memory`, `disassemble`, `history` | addresses as `$0801`, `0x0801`, `#2049` or a label (`main` = cc65's `_main`); memory through the CPU's view or a bank (`ram`, `rom`, `io`); `history` = VICE's CPU history with registers |
 | `chips` | what is in the VIC-II, the sprites, the SID, the processor port and the CIAs, with its meaning. The SID can only be written on a C64; the emulator knows the values |
 | `set_register` | another value in PC, A, X, Y, SP or a flag (N V D I Z C) while the C64 stands still |
+| `freeze`, `restore` | the whole C64 into a file and back (VICE's own snapshot), running or stopped, also in a VICE started later; not in it: what is on the disks, and the FujiNet's connections |
 | `breakpoint`, `wait_for_stop`, `continue`, `pause`, `step` | execution (`addr`), memory reads/writes and ranges (`watch`: `write:$D020-$D021`), with conditions in VICE's syntax (`A == $0d`); `step` into / over (a JSR as one) / out (to the RTS) |
 | `start_program`, `load_labels` | load and run the program again (VICE's autostart), with its labels, stopped at `main` |
 | `monitor` | any other command of VICE's monitor (`io d000`, `io dc00`, `sidefx`, `hunt`, ...) |

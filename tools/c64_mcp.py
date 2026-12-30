@@ -15,6 +15,7 @@ import base64
 import json
 import os
 import re
+import shutil
 import socket
 import struct
 import sys
@@ -294,7 +295,16 @@ class Session:
         if st.get("checkpoint") is not None:
             b = [b for b in self.bps if st["checkpoint"] in b["cps"]]
             out["breakpoint"] = b[0]["what"] if b else f"VICE checkpoint {st['checkpoint']}"
+            by = self.last_instruction(pc) if b and b[0].get("kind") else None
+            if by is not None:              # VICE stops behind the instruction that did it
+                out["watch"] = f"{b[0]['place']} is {b[0]['kind']} by the instruction at ${by:04X}"
         return out
+
+    def last_instruction(self, pc):
+        ran = [int(a, 16) for a in re.findall(r"^\.C:([0-9a-f]{4})  ", self.text("chis 4"), re.M)]
+        while ran and ran[-1] == pc:        # the one it stands at
+            ran.pop()
+        return ran[-1] if ran else None
 
     def t_status(self):
         self.auto_labels()
@@ -599,7 +609,8 @@ class Session:
                 raise Error(f"VICE refused the condition {condition!r} (its syntax: 'A == $03', "
                             "'X != 0', '@io:$d012 == $30', joined with && and ||)")
             desc += f" if {condition}"
-        self.bps.append({"id": self.next_id, "cps": [cp], "what": desc})
+        self.bps.append({"id": self.next_id, "cps": [cp], "what": desc, "place": f"${a:04X}" + (f"-${e:04X}" if e != a else ""),
+                         "kind": {"read": "read", "write": "written", "access": "read or written"}.get(what)})
         self.next_id += 1
         return self.t_breakpoint("list")
 
@@ -679,6 +690,58 @@ class Session:
     CHECKPOINTS = ("break", "bk", "watch", "w", "trace", "tr", "until", "un", "delete", "del",
                    "cond", "enable", "en", "disable", "dis", "ignore")
 
+    def state_file(self, path):
+        if path and not os.path.isabs(path):
+            raise Error("path: a full path, please")
+        return path or os.path.join(KIT, "build", "mcp", "freeze.vsf")
+
+    @staticmethod
+    def whole_state(path):
+        """a VICE snapshot of x64sc whose modules end where the file ends (snapshot.c): VICE itself stops in the middle
+        of a bad file and leaves half a machine"""
+        with open(path, "rb") as f:
+            d = f.read()
+        if d[:19] != b"VICE Snapshot File\x1a" or d[21:37].rstrip(b"\0") != b"C64SC":
+            return False
+        i = 37 + (21 if d[37:50] == b"VICE Version\x1a" else 0)
+        n = 0
+        while i + 22 <= len(d):
+            size = struct.unpack_from("<I", d, i + 18)[0]
+            if size < 22:
+                return False
+            i, n = i + size, n + 1
+        return n > 0 and i == len(d)
+
+    def t_freeze(self, path=None):
+        """VICE's own snapshot; its command takes 255 characters for a name: written in the kit, then moved"""
+        path, tmp = self.state_file(path), "build/mcp/state.tmp"
+        full = os.path.join(KIT, tmp)
+        if not os.path.isdir(os.path.dirname(path)):
+            raise Error(f"the folder {os.path.dirname(path)} does not exist")
+        if os.path.exists(full):
+            os.unlink(full)
+        self.bin((0x41, bytes([0, 0, len(tmp)]) + tmp.encode()))
+        if not os.path.exists(full) or not self.whole_state(full):
+            raise Error("VICE could not save its state")
+        shutil.move(full, path)
+        return json.dumps(dict(self.report(self.ctl(op="status")), saved=path, bytes=os.path.getsize(path)))
+
+    def t_restore(self, path=None):
+        path, tmp = self.state_file(path), "build/mcp/state.tmp"
+        try:
+            good = self.whole_state(path)
+        except FileNotFoundError:
+            raise Error(f"{path} does not exist: freeze first")
+        if not good:
+            raise Error(f"{path} is no whole state file of VICE (x64sc)")
+        full = os.path.join(KIT, tmp)
+        shutil.copyfile(path, full)
+        try:
+            self.bin((0x42, bytes([len(tmp)]) + tmp.encode()))
+        finally:
+            os.unlink(full)
+        return json.dumps(dict(self.report(self.ctl(op="status")), restored=path))
+
     def t_monitor(self, command):
         w = command.split()[0].lower() if command.split() else ""
         if w in self.LEAVE:
@@ -749,6 +812,11 @@ TOOLS = [
      "(default main; 'none' = just run).",
      {"path": {"type": "string"}, "labels": {"type": "string"}, "break_at": {"type": "string"},
       "timeout_ms": {"type": "integer"}}),
+    ("freeze", "Save the whole C64 in a file: memory, registers, chips, the picture's position. It stays running or stopped as "
+     "it was. Not in it: what is on the disks, and the FujiNet's connections.",
+     {"path": {"type": "string", "description": "full path (default: the kit's build/mcp/freeze.vsf)"}}),
+    ("restore", "Bring back what freeze saved, also in a VICE started later. Breakpoints stay as they are now.",
+     {"path": {"type": "string"}}),
     ("monitor", "Any other command of VICE's monitor (e.g. 'io d000', 'io dc00', 'sidefx', 'bank', "
      "'m 0400 0427', 'hunt 0801 9fff 20 d2 ff', 'screen').", {"command": {"type": "string"}}, ["command"]),
     ("quit", "Close VICE.", {}),
